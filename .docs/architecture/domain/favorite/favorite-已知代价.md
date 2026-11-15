@@ -37,6 +37,7 @@
 | ［安全］ | 匿名端点暴露条目 id / 收藏时间；夹存在性可探测 | 常态存在（"点开公开夹"能力固有面） | favorite.md §十 · `FavoriteController#publicFolderItems` · 承 T18 |
 | ［安全］ | 收藏夹自定义封面静态直出，拿到 URL 即可读 | 封面 URL 被分享 / 日志泄露（UUID 不可猜，但非访问控制） | favorite.md §十一 · `FavoriteFolderCoverService` · 承 R-33 |
 | ［运维复杂度］ | 封面替换重试 / 进程崩溃可能留孤儿文件 | 上传后写库失败、并发替换、进程在"已落盘未写库"之间崩溃 | favorite.md §十一 · `FavoriteFolderCoverService#upload` · 承 R-33 |
+| ［性能］ | 两个收藏读端点每次都直查 DB（无缓存 / 无冗余列），四个削减方案已否决 / 未采纳 | 单用户条目逼近容量上限（最坏 15000 行）时最明显；本仓无真实流量 ⇒ 当前无可感知影响 | favorite.md §七 · `FavoriteFolderCoverService#resolveAutoCovers` / `FavoriteFolderDao#findOwnerAndItemCount` · 2026-11-15 实测 |
 
 ---
 
@@ -81,3 +82,14 @@
 - **Impact**：影响面：只影响磁盘占用，不影响读路径（页面只读 `cover_ref`）。直观现象：`/upload/favorite-cover/` 下出现无 DB 引用的文件。红线提示：若磁盘增长被监控到异常，再谈自动回收。
 - **When**：上传后 DB 写失败、并发替换、进程崩溃；常态低频。
 - **Why & Mitigation**：不为低频设置引入事务 / 对账任务（与头像 `R-27` 已知代价同款）。对冲方案：替换 / 恢复 / 删夹的正常路径都会删旧文件；真要回收时扩 `tools/devclean/media_clean.py` 把 `favorite_folder.cover_ref` 当引用源。
+
+## ［性能］两个收藏读端点每次直查 DB，且刻意不上冗余列（2026-11-15 实测登记）
+
+- **What**：`GET /favorite-folders` 与 `GET /favorites?folderId=` 都没有缓存层、也没有**派生的**计数 / 封面缓存列，每次请求必打 DB（各 2 条 SQL）。四个候选改法**已否决 / 未采纳**：**自动封面** URL 落库、夹上"最新封面指针"列、`FORCE INDEX`、`/favorite-folders` 的"一条语句 + 相关子查询"重写。
+- **Impact**：实测（容器 MySQL；21 夹 = 1 默认 + 20 自建、全部未设自定义封面；条目均匀 20 / 100 / 500）。`/favorite-folders` 服务级 p50 = 4.4 / 5.1 / 15.2 ms，其中两条 SQL = 1.3+1.1 / 1.8+2.6 / 4.2+6.8 ms；`/favorites?folderId=` p50 = 3.6 / 4.3 / 4.5 ms，**三条 SQL（基线，合并前）**合计 2.1–2.4 ms。单条 SQL 服务端只 0.02–0.08 ms，而每语句的 JDBC 往返约 0.6–0.8 ms（本机 Docker Desktop）⇒ 该端点省的是**往返**，不是计算。已落地只有零 schema 的合并（3 条 → 2 条，SQL 段 −23%~−30%），`/favorite-folders` 仍是两条；"一条语句"重写在 folders 上测得**新方案耗时 = 旧两条的 61%–79%（即快 21%–39%）**，方差大 ⇒ 未采纳。
+- **When**：单用户条目数逼近容量上限（默认夹 5000 + 20×500 ⇒ 最坏 15000 行）时最明显；本仓无真实流量 ⇒ **当前没有用户可感知的影响**——这条登记的是决策依据，不是现实故障。
+- **Why & Mitigation**：
+  - **自动封面 URL 落库**：本地盘静态直出 + 内容软删不删文件 ⇒ URL 永远能加载，"查不到就占位"不成立；要先有对象存储的生命周期 / 访问控制（B 站的前提）。自定义封面本来就落 `cover_ref`，本条只说**自动**封面别落。
+  - **最新封面指针列**：把"读时推导"的不变量变成 add / remove / move 三个写点维护（remove 还要回查最新一条），换到的只是 `15.2ms` 里约 45% 的一截；且 `remove` 里复活的正是想删的那条窗口查询。
+  - **`FORCE INDEX`**：在上述"一条语句 + 相关子查询（dependent subquery）"变体里加 `FORCE INDEX (idx_folder_time)`，`EXPLAIN ANALYZE` 仍是 `Sort`（没变成单行反向扫描）；该变体的 folders 查询（21 夹 × 500 条）最坏形态反而更慢（12.2 vs 10.7 ms）。⚠️ 归因只到"实测不生效"这层 —— 别据此推断索引形状（I-06）。
+  - **推翻条件**：出现真实流量、监控显示该端点 p95 明显劣化、或引入对象存储 —— 届时按 `C-6` 重新造数据实测后再动，不要照本行直接改。
