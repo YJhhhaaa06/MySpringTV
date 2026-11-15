@@ -20,7 +20,9 @@ import java.util.Set;
  * 裸 {@code insertItem} 已无调用方 ⇒ 删除）与 {@link #deleteByFolderAndContentIds}；
  * **T5 补入状态与计数** —— {@link #findFoldersByUserAndContent}（"收在哪些夹"）与
  * 单内容实时计数（收藏数，按人去重；★ T12 读路径切列时已退役删除，oracle 口径由测试 SQL 承接）；
- * **T6 补入夹内分页** —— {@link #countByFolderId}（total）+ {@link #findPageByFolderId}（页内行）；
+ * **T6 补入夹内分页** —— {@link #findPageByFolderId}（页内行；`total` 自 2026-11-15 起
+ * 在"我的"路径由 {@code FavoriteFolderDao#findOwnerAndItemCount} 一并取，本类的
+ * {@link #countByFolderId} 保留给容量判定与"他人公开"路径）；
  * **T9 补入判存在**（互动域组装详情 / 列表用）—— {@link #existsByUserAndContent} +
  * {@link #findFavoritedContentIds}（**不 JOIN**、走 {@code idx_user_content} 等值命中）；
  * **T11 补入为缓存而加的两条读** —— {@link #findAllFavoritedContentIds}（回填全量）/
@@ -210,8 +212,14 @@ public interface FavoriteItemDao {
     List<FolderLatestContent> findLatestContentIdByFolderIds(@Param("folderIds") List<Long> folderIds);
 
     /**
-     * 夹内收藏记录总数（T6，{@code GET /api/v1/favorites} 的 {@code total}）——
-     * 数的是 **{@code favorite_item} 行**，不是"还能打开的内容"。
+     * 夹内收藏记录总数 —— 数的是 **{@code favorite_item} 行**，不是"还能打开的内容"。
+     *
+     * <p>★ <b>2026-11-15 起两个消费方</b>：① 写路径的**容量判定**
+     * （{@code FavoriteService#addItem} / {@code #moveItem}）；② **他人公开夹**分页的
+     * {@code total}（{@code FavoriteService#listPublicFolderItems} —— 它要先判公开性，只能分开取）。
+     * ⚠️ "我的"夹内分页**不再走本方法**：归属校验与 {@code total} 已合并为
+     * {@code FavoriteFolderDao#findOwnerAndItemCount} 一条 SQL（理由与实测见该方法注释）。
+     * 三处（本方法 / 夹列表的 {@code itemCount} / 合并查询的 {@code itemCount}）必须保持同口径。
      *
      * <h2>★ 为什么 {@code total} 必须<b>包含</b>失效条目</h2>
      * R-07（用户 B 站实测）：失效视频**算进**收藏夹视频数，分页同理（占一条、返回一条占位）。
@@ -226,7 +234,7 @@ public interface FavoriteItemDao {
      * ⚠️ 反向：谁若"顺手"给这条 SQL 加 {@code JOIN content}，两个端点会一起错，
      * 且错得非常安静（只是数变小）。
      *
-     * <h2>★ 访问计划（实测，2026-10-14；★ T16 起它多了第二个消费方 = 容量判定）</h2>
+     * <h2>★ 访问计划（实测，2026-10-14；消费方见本节开头）</h2>
      * dev 库 {@code EXPLAIN}：{@code type=ref} / {@code possible_keys=uk_folder_content,idx_folder_time}
      * / {@code Extra="Using index"} —— <b>覆盖索引扫描</b>（{@code folder_id} 是这两个索引的共同前导列，
      * 所需列都在索引里 ⇒ 不回表）。
@@ -235,12 +243,13 @@ public interface FavoriteItemDao {
      * ⇒ 本行只承诺 **plan 形态**（{@code ref} + {@code Using index}），不承诺 key 名
      * （这正是"实测值"与"契约"的分界：会漂的实测值只能当证据，不能当断言 —— 独立审查抓到的第一版就是这个问题）。
      * 代价量级 = <b>∝ 夹内条数</b>，而条数上限本身就是 500 / 5000 ⇒ 单次判定最坏也只扫 5000 个索引项。
-     * ⚠️ <b>耗时未计时</b>（T16 的 5000 行夹具只证明功能、没做计时）—— 将来若要论证
-     * "给 {@code favorite_folder} 加 {@code item_count} 计数列"，按本仓纪律「无基线不得宣称优化生效」
-     * <b>先补耗时基线</b>再下结论（本行只是计划形态，不是性能结论）。
+     * ★ <b>2026-11-15 已补耗时基线</b>（21 夹 × 500 条夹具）：本查询服务端 ≈ <b>0.05ms</b>
+     * （覆盖索引），而每条语句的 JDBC 往返开销约 0.6–0.8ms ⇒ "给 {@code favorite_folder} 加
+     * {@code item_count} 计数列"换到的是 0.05ms 的服务端工作量，却要多维护 4 个写点，**不划算**。
+     * 数字与四个被否决 / 未采纳的方案见 {@code favorite-已知代价}。
      * 口径与取舍见 {@code favorite.md} §八。
      *
-     * @param folderId 目标夹（调用方保证存在且属于当前用户）
+     * @param folderId 目标夹（调用方保证**存在**；"我的"还要求已校验归属，"他人公开"要求已判公开）
      * @return 收藏记录条数（**含**失效内容的记录）
      */
     int countByFolderId(@Param("folderId") long folderId);

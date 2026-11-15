@@ -1,5 +1,6 @@
 package io.github.yjhhhaaa06.videoweb.favorite.dao;
 
+import io.github.yjhhhaaa06.videoweb.favorite.model.FolderOwnerAndItemCount;
 import io.github.yjhhhaaa06.videoweb.favorite.model.entity.FavoriteFolder;
 import io.github.yjhhhaaa06.videoweb.favorite.model.vo.FavoriteFolderVO;
 import io.github.yjhhhaaa06.videoweb.favorite.model.vo.PublicFavoriteFolderVO;
@@ -40,6 +41,7 @@ import java.util.List;
  *   <tr><td>{@link #findByUserIdWithItemCount}</td><td>{@code GET /api/v1/favorite-folders}（含私密）</td></tr>
  *   <tr><td>{@link #findPublicByUserIdWithItemCount}</td><td>{@code GET /api/v1/users/{id}/favorite-folders}（<b>过滤私密</b>）</td></tr>
  *   <tr><td>{@link #findById}</td><td>改名 / 改私密 / 删除 / 收藏与移动前的归属与类别校验</td></tr>
+ *   <tr><td>{@link #findOwnerAndItemCount}</td><td>{@code GET /api/v1/favorites} 的**准入 + total**（一次取回，替代 {@code findById} + {@code FavoriteItemDao#countByFolderId} 两条）</td></tr>
  *   <tr><td>{@link #updateNameAndPrivacy}</td><td>{@code PUT /api/v1/favorite-folders/{id}}（部分更新）</td></tr>
  *   <tr><td>{@link #deleteById}</td><td>{@code DELETE /api/v1/favorite-folders/{id}}（条目由 {@code FavoriteItemDao} 同事务删）</td></tr>
  *   <tr><td>{@link #insertDefaultFolderIfAbsent} + {@link #findDefaultFolderId}</td>
@@ -73,6 +75,30 @@ public interface FavoriteFolderDao {
      * @return 无该行 ⇒ {@code null}
      */
     FavoriteFolder findById(@Param("id") long id);
+
+    /**
+     * 夹内分页的**准入 + 总数**（2026-11-15）：一条语句同时回答「夹在不在 / 是不是我的 / 有多少条」。
+     *
+     * <h2>★ 为什么合并（原先 {@link #findById} + {@code FavoriteItemDao#countByFolderId} 两条）</h2>
+     * 两条查询在服务层**串行**执行、且都只为拿"一个整数级别的信息"（{@code user_id} / {@code COUNT}）。
+     * 合并后：少一次往返；"夹不存在"与"不是我的"仍**可分**——{@code LEFT JOIN + GROUP BY f.id}
+     * 让空夹也有一行，于是"无行"只可能等于"夹不存在"（404），行在但 {@code user_id} 不符即 403。
+     * 实测（2026-11-15，容器 MySQL，21 夹 × 500 条）：SQL 段 3 条 → 2 条，
+     * {@code total} + 页内行两段合计 −23%~−30%；数字与取舍见 {@code favorite-已知代价}。
+     *
+     * <h2>口径</h2>
+     * <ul>
+     *   <li>{@code itemCount} 数的是 {@code favorite_item} 行（**含**失效条目，R-07）——
+     *       与 {@link #findByUserIdWithItemCount} 的 {@code itemCount}、以及
+     *       {@code FavoriteItemDao#countByFolderId} 三处必须同口径；</li>
+     *   <li>⚠️ <b>只给读路径用</b>：写路径（改名 / 删夹 / 封面）仍走 {@link #findById}
+     *       —— 它们要整行（{@code cover_ref} / {@code is_default}），不是条目数。</li>
+     * </ul>
+     *
+     * @param id 目标夹 id
+     * @return 夹主 + 条目数；**夹不存在 ⇒ {@code null}**（调用方据此 404）
+     */
+    FolderOwnerAndItemCount findOwnerAndItemCount(@Param("id") long id);
 
     /**
      * 我的收藏夹列表（含每夹条目数），**含私密夹**（favorite.md §三）。
@@ -148,7 +174,8 @@ public interface FavoriteFolderDao {
      *       ⚠️ 代价量级 = 候选行 = 该用户的夹数（上限 21 行）⇒ 回表无所谓。
      *       ★ <b>别按索引形状推断访问计划</b>（I-06 的教训）—— 本行是实测值，不是推断值；</li>
      *   <li><b>不碰</b> {@code favorite_item}：夹数是"夹的行数"，与夹内有多少内容无关
-     *       （后者走 {@code FavoriteItemDao.countByFolderId}）。</li>
+     *       （后者走 {@code FavoriteItemDao.countByFolderId}，或读路径的
+     *       {@link #findOwnerAndItemCount} / {@link #findByUserIdWithItemCount}）。</li>
      * </ul>
      *
      * <p>⚠️ <b>它是"软上限"的判定输入</b>：本查询与随后的 {@code INSERT} 之间没有锁，

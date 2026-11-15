@@ -15,6 +15,7 @@ import io.github.yjhhhaaa06.videoweb.favorite.cache.AfterCommit;
 import io.github.yjhhhaaa06.videoweb.favorite.cache.FavoriteCache;
 import io.github.yjhhhaaa06.videoweb.favorite.dao.FavoriteFolderDao;
 import io.github.yjhhhaaa06.videoweb.favorite.dao.FavoriteItemDao;
+import io.github.yjhhhaaa06.videoweb.favorite.model.FolderOwnerAndItemCount;
 import io.github.yjhhhaaa06.videoweb.favorite.model.entity.FavoriteFolder;
 import io.github.yjhhhaaa06.videoweb.favorite.model.vo.FavoriteFolderBriefVO;
 import io.github.yjhhhaaa06.videoweb.favorite.model.vo.FavoriteFolderVO;
@@ -91,8 +92,8 @@ import java.util.Set;
  *       **不加事务**（§四"纯读/单写不为取连接套事务"）；</li>
  *   <li>{@link #listMyFolders} / {@link #listPublicFolders} / {@link #getFavoriteStatus} /
  *       {@link #getFavoriteCount} / {@link #listFolderItems} —— **纯读 ⇒ 不加事务**（§四）；
- *       {@link #listFolderItems} 是"本域一条 SELECT（{@code total}）+ 一次 content 契约批量读
- *       + 本域一条页内行 SELECT"，全是纯读、**没有原子性需求**
+ *       {@link #listFolderItems} 是"本域两条 SELECT（归属 + {@code total} 合并成**一条** / 一页行）
+ *       + 一次 content 契约批量读"，全是纯读、**没有原子性需求**
  *       （与 {@code ProfileService} 的"用户行 + 总数 + 窗口 id"同款）：
  *       页与总数之间若插入了新收藏，用户看到的是"翻页时刻的快照略有偏移"——
  *       这是 page/size 分页的固有语义，**不是**靠事务能修的（真要一致得上快照隔离）；
@@ -368,7 +369,8 @@ public class FavoriteService {
      *   <li>失效条目按 R-03 脱敏占位（标题「内容已失效」、封面与作者 {@code null}），
      *       照常返回 {@code contentId}（可见 ⇒ 可定位）；</li>
      *   <li>空公开夹 ⇒ {@code list=[]} + {@code total=0}（**不 404**，空态是合法状态）；</li>
-     *   <li>纯读 ⇒ **不加事务**（与 {@link #listFolderItems} 同款：本域两条 SELECT + 一次 content
+     *   <li>纯读 ⇒ **不加事务**（与 {@link #listFolderItems} 同款：本域三条 SELECT
+     *       （准入 {@code findById} / {@code countByFolderId} / 页内行）+ 一次 content
      *       契约批量读，无原子性需求）。</li>
      * </ul>
      *
@@ -382,7 +384,7 @@ public class FavoriteService {
         if (folder == null || Boolean.TRUE.equals(folder.getIsPrivate())) {
             throw new NotFoundException(ErrorCode.FAVORITE_FOLDER_NOT_FOUND, "收藏夹不存在");
         }
-        return assembleFolderItems(folderId, page, pageSize);
+        return assembleFolderItems(folderId, itemDao.countByFolderId(folderId), page, pageSize);
     }
 
     /**
@@ -930,8 +932,16 @@ public class FavoriteService {
      * {@code add}/{@code move}（{@code isContentExist} 只看 {@code is_deleted}）仍收得进。
      *
      * <h2>归属与不存在的口径</h2>
-     * 复用 {@link #requireOwnedFolder}：夹不存在 ⇒ 404、不是我的 ⇒ 403
+     * 夹不存在 ⇒ 404、不是我的 ⇒ 403
      * （与改名 / 删除 / 移出同一口径，见类注释的表）。
+     * ★ <b>2026-11-15 起：归属校验与 {@code total} 合并为一条 SQL</b>
+     * （{@link FavoriteFolderDao#findOwnerAndItemCount}）—— 原先
+     * {@code requireOwnedFolder}（{@code findById}）+ {@code countByFolderId} 是同一请求里的
+     * 两条串行查询，各自只提供"一个整数级别的信息"。合并后**两种拒绝仍然可分**：
+     * {@code LEFT JOIN + GROUP BY f.id} 让空夹也有一行 ⇒ 无行 = 不存在（404），
+     * 行在但 {@code user_id} 不符 = 不是我的（403）。
+     * ⚠️ <b>写路径不跟着换</b>：改名 / 删除 / 封面仍走 {@link #requireOwnedFolder} —— 它们要整行
+     * （{@code cover_ref} / {@code is_default}），不是条目数。实测与取舍见 {@code favorite-已知代价}。
      * ⚠️ 本端点是**"我的"视角**；他人视角一期只有 {@link #listPublicFolders}
      * （名称 + 视频数）；★ **T18 起"看他人公开夹的内容"是另一条端点**
      * （{@link #listPublicFolderItems}，闸 = 夹公开 ⇒ 与"我的"归属闸**不是一回事**）。
@@ -941,7 +951,8 @@ public class FavoriteService {
      *   <li><b>不过滤失效</b>：那正是"占位"要表达的东西；
      *       {@code total} 与页内行都由 {@code favorite_item} 决定（content 契约只提供展示字段，
      *       一个"装不出来"都不会让行消失）；</li>
-     *   <li><b>不加事务</b>：本域两条纯 SELECT + 一次 content 契约批量读，无原子性需求
+     *   <li><b>不加事务</b>：本域两条纯 SELECT（准入 + {@code total} 合并成一条 / 一页行）
+     *       + 一次 content 契约批量读，无原子性需求
      *       （见类注释"事务"节）；</li>
      *   <li><b>空夹返回 {@code list=[]} + {@code total=0}</b>（不是 404）—— 与 R-01 懒建的
      *       "空态是合法状态"同款口径。</li>
@@ -953,8 +964,14 @@ public class FavoriteService {
      * @param pageSize 页大小（1..域级上限，由 Controller 归一）
      */
     public PageResult<FavoriteItemVO> listFolderItems(long userId, long folderId, int page, int pageSize) {
-        requireOwnedFolder(userId, folderId);
-        return assembleFolderItems(folderId, page, pageSize);
+        // ★ 准入 + total 一条 SQL（见本方法注释"归属与不存在的口径"）：
+        //   无行 ⇒ 404；行在但 user_id 不符 ⇒ 403。别拆回"先 findById 再 count"。
+        FolderOwnerAndItemCount access = folderDao.findOwnerAndItemCount(folderId);
+        if (access == null) {
+            throw new NotFoundException(ErrorCode.FAVORITE_FOLDER_NOT_FOUND, "收藏夹不存在");
+        }
+        requireOwnerId(access.getUserId(), userId);
+        return assembleFolderItems(folderId, access.getItemCount(), page, pageSize);
     }
 
     /**
@@ -967,7 +984,11 @@ public class FavoriteService {
      *
      * <h2>步骤</h2>
      * <ol>
-     *   <li>{@link FavoriteItemDao#countByFolderId} —— 本域一条 SELECT（total，含失效条目）；</li>
+     *   <li>{@code total} 由**调用方**传入 —— "我的"来自
+     *       {@link FavoriteFolderDao#findOwnerAndItemCount}（与归属校验合并的那条），
+     *       "他人公开"来自 {@link FavoriteItemDao#countByFolderId}。
+     *       本方法**不自己数**：两条路径的准入闸形态不同，数 total 的时机也不同
+     *       （"我的"要求与归属同一次往返；"他人公开"要先判公开性，只能分开）；</li>
      *   <li>{@link FavoriteItemDao#findPageByFolderId} —— 本域一条页内行 SELECT（收藏时间倒序）；</li>
      *   <li>{@link ContentService#loadContentVOs} —— 一趟批量读 content 展示字段；
      *       "取不到"即失效 ⇒ {@link #toItemVO} 渲染占位（R-11）。</li>
@@ -978,11 +999,11 @@ public class FavoriteService {
      * 是 SQL 语法错 ⇒ 500。一个"翻到不存在的页"的请求不该 500 —— 与 FeedService / CommentService 同款写法。
      *
      * @param folderId 目标夹（调用方保证：已通过自己的准入闸 —— 归属（"我的"）或公开性（"他人"））
+     * @param total    夹内收藏记录总数（**含**失效条目，R-07；调用方按自己的路径取得）
      * @param page     页码（≥1，由 Controller 归一）
      * @param pageSize 页大小（1..域级上限，由 Controller 归一）
      */
-    private PageResult<FavoriteItemVO> assembleFolderItems(long folderId, int page, int pageSize) {
-        int total = itemDao.countByFolderId(folderId);
+    private PageResult<FavoriteItemVO> assembleFolderItems(long folderId, int total, int page, int pageSize) {
         long offset = (long) (page - 1) * pageSize;
         List<FavoriteItemVO> rows = itemDao.findPageByFolderId(folderId, offset, pageSize);
         // ★ 一趟批量读 content 基本信息（缓存支撑；一次请求一次调用，不逐条 —— 批量语义原样透传）。
@@ -1237,10 +1258,27 @@ public class FavoriteService {
         if (folder == null) {
             throw new NotFoundException(ErrorCode.FAVORITE_FOLDER_NOT_FOUND, "收藏夹不存在");
         }
-        if (folder.getUserId() == null || folder.getUserId() != userId) {
+        requireOwnerId(folder.getUserId(), userId);
+        return folder;
+    }
+
+    /**
+     * 归属判定（**本类的 403 落点**）：夹主的 {@code user_id} 与当前用户不一致 ⇒ 403。
+     *
+     * <p>抽出来是因为归属校验现在有**两种供料形态**：写路径取整行（{@link #requireOwnedFolder}），
+     * 夹内分页取"准入 + total"合并行（{@link FavoriteFolderDao#findOwnerAndItemCount}）。
+     * 两种都要给同一句话、同一个异常类型 —— **本类内**文案与判据只留这一处，免得两处慢慢漂开。
+     * ⚠️ {@code FavoriteFolderCoverService} 里还有一份**同文案同判据的私有拷贝**（跨类私有不共享，
+     * 属已知重复）；改这句话时两处要一起改，否则"同一件事两种说法"。
+     * ⚠️ 404 不在本方法：它由调用方按"行在不在"自己抛（两种供料形态的"无行"表达不同）。
+     *
+     * @param ownerId 夹主 id（可空；可空是防御，列本身 NOT NULL）
+     * @param userId  当前登录用户
+     */
+    private static void requireOwnerId(Long ownerId, long userId) {
+        if (ownerId == null || ownerId != userId) {
             throw new ForbiddenException("只能操作自己的收藏夹");
         }
-        return folder;
     }
 
     /**

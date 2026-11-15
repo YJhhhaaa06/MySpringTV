@@ -67,6 +67,25 @@
         WHERE id = #{id}
     </select>
 
+    <!-- 夹内分页的**准入 + 总数**（2026-11-15）：一条语句同时给「夹主 + 条目数」。
+         ★ 合并掉的是一次往返：原先 findById（归属）+ FavoriteItemDao.countByFolderId（total）
+           是同一请求里的两条串行查询，各自只提供一个整数级别的信息。
+           实测（21 夹 × 500 条，容器 MySQL）：SQL 段 3 条 → 2 条，两段合计 −23%~−30%。
+         ★ LEFT JOIN 保空夹：空夹得 item_count = 0 而**不是没有行** —— 没有行会被误判成 404。
+         ★ GROUP BY f.id ⇒ 无行只可能是"夹不存在"；"行在但 user_id 不符"仍是 403，两种拒绝**可分**。
+         ★ COUNT(i.id) 与 findPublicByUserIdWithItemCount / countByFolderId 同口径：数记录行，
+           失效条目照样计入（R-07），本 SQL 不碰 content 表。
+         ⚠️ 只给读路径；写路径（改名 / 删夹 / 封面）要整行，仍走 findById。
+         ⚠️ resultType 用别名对齐属性（全局 map-underscore-to-camel-case=false），别改成下划线列名。 -->
+    <select id="findOwnerAndItemCount"
+            resultType="io.github.yjhhhaaa06.videoweb.favorite.model.FolderOwnerAndItemCount">
+        SELECT f.user_id AS userId, COUNT(i.id) AS itemCount
+        FROM favorite_folder f
+        LEFT JOIN favorite_item i ON i.folder_id = f.id
+        WHERE f.id = #{id}
+        GROUP BY f.id, f.user_id
+    </select>
+
     <!-- 我的夹列表 + 每夹条目数。
          ★ LEFT JOIN：空夹得 0 行也**保留**（INNER JOIN 会让空夹整行消失，用户以为夹没了）。
          ★ COUNT(i.id) 数的是收藏**记录**行 ⇒ 失效内容（含已删下架与"装不出来"的，R-11）的记录照样计入（R-07）；
