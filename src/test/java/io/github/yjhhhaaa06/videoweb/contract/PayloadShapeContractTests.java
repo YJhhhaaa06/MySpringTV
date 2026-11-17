@@ -135,10 +135,13 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         FavoriteItemVO favoriteItem = new FavoriteItemVO();
         favoriteItem.setId(10L);
         favoriteItem.setContentId(11L);
+        favoriteItem.setAuthorId(21L);
         WatchLaterItemVO watchLater = new WatchLaterItemVO();
         watchLater.setContentId(12L);
+        watchLater.setAuthorId(22L);
         HistoryItemVO history = new HistoryItemVO();
         history.setContentId(13L);
+        history.setAuthorId(23L);
         CouponVO coupon = new CouponVO();
         coupon.setId(14L);
         CouponOrderVO couponOrder = new CouponOrderVO();
@@ -161,6 +164,10 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         cases.put("FavoriteItemVO.contentId", new Object[]{favoriteItem, "contentId"});
         cases.put("WatchLaterItemVO.contentId", new Object[]{watchLater, "contentId"});
         cases.put("HistoryItemVO.contentId", new Object[]{history, "contentId"});
+        // R-38：三个列表条目新增的 authorId 也是 ID 字段（null 只出现在失效占位）
+        cases.put("FavoriteItemVO.authorId", new Object[]{favoriteItem, "authorId"});
+        cases.put("WatchLaterItemVO.authorId", new Object[]{watchLater, "authorId"});
+        cases.put("HistoryItemVO.authorId", new Object[]{history, "authorId"});
         cases.put("CouponVO.id", new Object[]{coupon, "id"});
         cases.put("CouponOrderVO.id", new Object[]{couponOrder, "id"});
         cases.put("CouponOrderVO.couponId", new Object[]{couponOrder, "couponId"});

@@ -255,8 +255,9 @@ public class WatchLaterService {
      * 组装一条列表条目：正常卡片抄 content 契约的展示字段，失效行**构造**占位（R-03 / R-11）。
      *
      * <p>★ 与 {@code FavoriteService.toItemVO} **同口径、各自一份**（两处 VO 类型不同）：
-     * 失效行三个字段**一个都不能给**（只换标题不置空作者 ⇒ 作者仍可见；只置空封面不换标题 ⇒ 标题仍可见），
-     * 故这里是**一个分支内的三次赋值**，不写成三个各自判断的条件。
+     * 失效行四个字段**一个都不能给**（只换标题不置空作者 / 作者 id ⇒ 作者仍可见 / 可探测；
+     * 只置空封面不换标题 ⇒ 标题仍可见），故这里是**一个分支内的四次赋值**，
+     * 不写成四个各自判断的条件。
      *
      * @param row     Mapper 查出的行（本域两列有值；**就地修改**并返回 —— 本 VO 一身两职）
      * @param content content 装载契约给出的展示条目；{@code null} = 装不出来 ⇒ 占位
@@ -267,12 +268,15 @@ public class WatchLaterService {
             row.setTitle(INVALID_CONTENT_TITLE);
             row.setCoverUrl(null);
             row.setAuthorName(null);
+            // R-38：失效条目不回作者 id（R-03 脱敏；只清名字不清 id 仍能拼出空间链接）
+            row.setAuthorId(null);
             return row;
         }
         row.setInvalid(Boolean.FALSE);
         row.setTitle(content.getTitle());
         row.setCoverUrl(content.getCoverUrl());
         row.setAuthorName(content.getAuthorName());
+        row.setAuthorId(content.getAuthorId());
         return row;
     }
 }

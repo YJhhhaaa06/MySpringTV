@@ -317,8 +317,9 @@ public class HistoryService {
      * 组装一条历史条目：正常行抄 content 契约的展示字段，失效行**构造**占位。
      *
      * <p>★ 与 {@code WatchLaterService#toItemVO} **同口径、各自一份**（两处 VO 类型不同）：
-     * 失效行四个展示字段**一个都不能给**（只换标题不置空作者 ⇒ 作者仍可见；只置空封面不换标题
-     * ⇒ 标题仍可见），故这里是**一个分支内的四次赋值**，不写成四个各自判断的条件。
+     * 失效行五个展示字段**一个都不能给**（只换标题不置空作者 / 作者 id ⇒ 作者仍可见 / 可探测；
+     * 只置空封面不换标题 ⇒ 标题仍可见），故这里是**一个分支内的五次赋值**，
+     * 不写成五个各自判断的条件。
      * ★ {@code progress} **不在**清空之列：它是历史数据（"看到第几秒"仍然真实）。
      *
      * @param row     Mapper 查出的行（本域三列有值；**就地修改**并返回 —— 本 VO 一身两职）
@@ -330,6 +331,8 @@ public class HistoryService {
             row.setTitle(INVALID_CONTENT_TITLE);
             row.setCoverUrl(null);
             row.setAuthorName(null);
+            // R-38：失效条目不回作者 id（R-03 脱敏；只清名字不清 id 仍能拼出空间链接）
+            row.setAuthorId(null);
             row.setDurationSeconds(null);
             return row;
         }
@@ -337,6 +340,7 @@ public class HistoryService {
         row.setTitle(content.getTitle());
         row.setCoverUrl(content.getCoverUrl());
         row.setAuthorName(content.getAuthorName());
+        row.setAuthorId(content.getAuthorId());
         row.setDurationSeconds(content.getDurationSeconds());
         return row;
     }

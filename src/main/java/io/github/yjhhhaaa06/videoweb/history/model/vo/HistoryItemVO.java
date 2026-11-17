@@ -18,8 +18,8 @@ import java.time.LocalDateTime;
  *
  * <h2>失效占位（口径见 history.md §三）</h2>
  * <pre>
- * 正常：{invalid:false, title:"原标题", coverUrl:"/upload/cover/x.png", authorName:"原作者", durationSeconds:600}
- * 失效：{invalid:true,  title:"内容已失效", coverUrl:null,               authorName:null,        durationSeconds:null}
+ * 正常：{invalid:false, title:"原标题", coverUrl:"/upload/cover/x.png", authorName:"原作者", authorId:1, durationSeconds:600}
+ * 失效：{invalid:true,  title:"内容已失效", coverUrl:null,               authorName:null,       authorId:null, durationSeconds:null}
  * </pre>
  * ★ 失效行**保留 {@code progress}**（历史数据是真的：页面还能显示"看到第几秒"）——
  * 总时长取不到才置 null，前端据此选择不渲染进度条。
@@ -34,7 +34,7 @@ import java.time.LocalDateTime;
  * <p>JSON 形状（{@code GET /api/v1/history} 的 {@code data.list} 元素）：
  * <pre>
  * {"contentId":3,"watchedTime":"2026-10-21T00:00:00","invalid":false,
- *  "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者",
+ *  "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者","authorId":1,
  *  "progress":123,"durationSeconds":600}
  * </pre>
  */
@@ -59,6 +59,13 @@ public class HistoryItemVO {
 
     /** 作者名；失效时恒为 {@code null}。 */
     private String authorName;
+
+    /**
+     * 作者 id（`R-38`）：前端拼 `/space/{id}`；失效时恒为 {@code null}（R-03 脱敏）。
+     *
+     * <p>用包装类型：{@code long} 的默认 0 会被前端当成"真实作者 0"拼成死链。
+     */
+    private Long authorId;
 
     /** 上次进度（秒）；**失效行保留** —— 它是历史数据，不是展示字段。 */
     private Integer progress;

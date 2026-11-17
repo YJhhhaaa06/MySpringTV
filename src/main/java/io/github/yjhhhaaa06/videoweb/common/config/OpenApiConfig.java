@@ -148,13 +148,13 @@ public class OpenApiConfig {
             // createTime（GAP-12）：DB 列可空 + 存量 Redis 元素没有该键 ⇒ 运行期会显式 null
             Map.entry("CommentVO", Set.of("parentId", "replyToUserId", "replyToUsername", "children", "createTime")),
             Map.entry("CommentCacheDTO", Set.of("parentId", "replyToUserId", "replyToUsername", "children", "createTime")),
-            // 失效占位条目的展示字段确实为 null
-            Map.entry("FavoriteItemVO", Set.of("coverUrl", "authorName")),
+            // 失效占位条目的展示字段确实为 null（authorId 自 R-38 起随失效行置 null）
+            Map.entry("FavoriteItemVO", Set.of("coverUrl", "authorName", "authorId")),
             // 收藏夹封面（R-33）：null = 自动封面取不到（失效 / 图文无封面 / 空夹）⇒ 前端占位
             Map.entry("FavoriteFolderVO", Set.of("coverUrl")),
             Map.entry("PublicFavoriteFolderVO", Set.of("coverUrl")),
-            Map.entry("WatchLaterItemVO", Set.of("coverUrl", "authorName")),
-            Map.entry("HistoryItemVO", Set.of("coverUrl", "authorName", "durationSeconds")),
+            Map.entry("WatchLaterItemVO", Set.of("coverUrl", "authorName", "authorId")),
+            Map.entry("HistoryItemVO", Set.of("coverUrl", "authorName", "authorId", "durationSeconds")),
             // 单文件上传：只有视频有值；图片 / 封面恒 null（"未知" ≠ 0）
             Map.entry("UploadedAssetVO", Set.of("durationSeconds")),
             // 推荐流游标：null = 已到底（服务端以"多取一条"判定，不是"本页不满"）

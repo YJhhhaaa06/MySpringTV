@@ -33,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>★ <b>remove 不校验内容存在性</b>（G11）：失效条目能移出；幂等（0 行不算错）；空集 ⇒ 400；</li>
  *   <li>★ <b>失效占位脱敏</b>（R-03 / R-11）：{@code invalid=true}、标题「内容已失效」、封面/作者 null、
  *       保留 {@code contentId}；</li>
- *   <li>分页不重不漏；{@code page} 极大不得 500；形状契约（信封 5 键 / 条目 6 键）；未登录/坏 token 401。</li>
+ *   <li>分页不重不漏；{@code page} 极大不得 500；形状契约（信封 5 键 / 条目 7 键）；未登录/坏 token 401。</li>
  * </ul>
  *
  * <h2>★ 期望值怎么来的（规避"迎合型伪测试"）</h2>
@@ -268,6 +268,8 @@ class WatchLaterFlowTests extends AbstractHttpIntegrationTest {
         assertThat(valid.path("title").asString()).isEqualTo("正常视频标题");
         assertThat(valid.path("coverUrl").asString()).isEqualTo("/upload/cover/" + alive + ".png");
         assertThat(valid.path("authorName").asString()).isEqualTo("占位用户");
+        assertThat(valid.path("authorId").asLong())
+                .as("R-38：正常条目带作者 id（前端据此跳 /space/{id}）").isEqualTo(me.id);
 
         JsonNode invalid = item(data.path("list"), softDeleted);
         assertThat(invalid.path("invalid").asBoolean()).as("失效 ⇒ invalid=true").isTrue();
@@ -275,6 +277,8 @@ class WatchLaterFlowTests extends AbstractHttpIntegrationTest {
         assertThat(invalid.path("title").asString()).as("不得带原标题").isNotEqualTo("作者已删的标题");
         assertThat(invalid.path("coverUrl").isNull()).as("封面为 null").isTrue();
         assertThat(invalid.path("authorName").isNull()).as("作者为 null").isTrue();
+        assertThat(invalid.path("authorId").isNull())
+                .as("R-38：失效条目连作者 id 也不能给（只清名字不清 id 仍能拼出空间链接）").isTrue();
         assertThat(invalid.path("contentId").asLong()).as("★ 保留 contentId（移出要它）").isEqualTo(softDeleted);
     }
 
@@ -295,6 +299,7 @@ class WatchLaterFlowTests extends AbstractHttpIntegrationTest {
         assertThat(item.path("title").asString()).isEqualTo(INVALID_TITLE);
         assertThat(item.path("coverUrl").isNull()).isTrue();
         assertThat(item.path("authorName").isNull()).isTrue();
+        assertThat(item.path("authorId").isNull()).as("R-38：装不出来的条目同样不给作者 id").isTrue();
     }
 
     // ========================================================================
@@ -352,7 +357,7 @@ class WatchLaterFlowTests extends AbstractHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {contentId,addedTime,invalid,title,coverUrl,authorName}（不含 id）")
+    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {contentId,addedTime,invalid,title,coverUrl,authorName,authorId}（不含 id）")
     void 形状契约() {
         TestUser me = register("13800005010", "形状用户");
         long video = insertVideoContent(me.id, "形状内容");
@@ -365,7 +370,8 @@ class WatchLaterFlowTests extends AbstractHttpIntegrationTest {
         assertThat(data.path("list").get(0).propertyNames())
                 .as("★ 条目键集：用 addedTime（不是 favoriteTime）、**不含 id**（决策 D3）"
                         + " —— 多一个键就是契约扩大")
-                .containsExactlyInAnyOrder("contentId", "addedTime", "invalid", "title", "coverUrl", "authorName");
+                .containsExactlyInAnyOrder("contentId", "addedTime", "invalid", "title", "coverUrl",
+                        "authorName", "authorId");
     }
 
     @Test

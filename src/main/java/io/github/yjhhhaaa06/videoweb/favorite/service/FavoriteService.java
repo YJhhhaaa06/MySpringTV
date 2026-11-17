@@ -1088,9 +1088,9 @@ public class FavoriteService {
      *
      * <h2>★ 这是"失效长什么样"的唯一落点</h2>
      * favorite-需求.md §六「失效条目里能看到什么：只有占位…**不返回原标题 / 封面 / 作者信息**」。
-     * 失效行的三个字段**一个都不能给**：只换标题不置空作者 ⇒ 作者仍可见；
-     * 只置空封面不换标题 ⇒ 标题仍可见。故这里是**一个分支内的三次赋值**，
-     * 不写成三个各自判断的条件（那会让"漏掉一件"看起来也像对的）。
+     * 失效行的四个字段**一个都不能给**：只换标题不置空作者 / 作者 id ⇒ 作者仍可见 / 可探测；
+     * 只置空封面不换标题 ⇒ 标题仍可见。故这里是**一个分支内的四次赋值**，
+     * 不写成四个各自判断的条件（那会让"漏掉一件"看起来也像对的）。
      *
      * <p>⚠️ 与旧实现的差别：展示字段**不再从 SQL 的原值里脱敏**，而是从 content 契约拿
      * ——"装不出来"的条目在契约里根本不存在 ⇒ 天然拿不到标题 / 封面 / 作者；
@@ -1106,12 +1106,15 @@ public class FavoriteService {
             row.setTitle(INVALID_CONTENT_TITLE);
             row.setCoverUrl(null);
             row.setAuthorName(null);
+            // R-38：失效条目不回作者 id（R-03 脱敏；只清名字不清 id 仍能拼出空间链接）
+            row.setAuthorId(null);
             return row;
         }
         row.setInvalid(Boolean.FALSE);
         row.setTitle(content.getTitle());
         row.setCoverUrl(content.getCoverUrl());
         row.setAuthorName(content.getAuthorName());
+        row.setAuthorId(content.getAuthorId());
         return row;
     }
 

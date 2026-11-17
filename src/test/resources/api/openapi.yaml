@@ -3595,6 +3595,11 @@ components:
     FavoriteItemVO:
       type: object
       properties:
+        authorId:
+          anyOf:
+          - type: integer
+            format: int64
+          - type: "null"
         authorName:
           anyOf:
           - type: string
@@ -3642,6 +3647,11 @@ components:
     HistoryItemVO:
       type: object
       properties:
+        authorId:
+          anyOf:
+          - type: integer
+            format: int64
+          - type: "null"
         authorName:
           anyOf:
           - type: string
@@ -4102,6 +4112,11 @@ components:
         addedTime:
           type: string
           format: date-time
+        authorId:
+          anyOf:
+          - type: integer
+            format: int64
+          - type: "null"
         authorName:
           anyOf:
           - type: string

@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>★ <b>分页单位是收藏记录行</b>（G12）：{@code total} <b>含</b>失效条目（R-07），
  *       页与页之间**不重不漏**（并集 = 全量、交集 = 空）；</li>
  *   <li>★ <b>失效条目脱敏</b>（R-03）：{@code invalid=true}、标题是「内容已失效」、
- *       {@code coverUrl} / {@code authorName} 恒为 {@code null} ——
+ *       {@code coverUrl} / {@code authorName} / {@code authorId} 恒为 {@code null} ——
  *       <b>不含原标题 / 封面 / 作者</b>；且失效条目**保留 {@code contentId}**（移出要它）；</li>
  *   <li>★ <b>"装不出来"也占位</b>（R-11）：视频行缺失 / 未知 type 的 {@code is_deleted = 0}
  *       内容 ⇒ 同样 {@code invalid=true} + 占位（口径"**看不了 ≈ 失效**"）；</li>
@@ -301,6 +301,8 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .isEqualTo("/upload/cover/" + alive + ".png");
         assertThat(valid.path("authorName").asString())
                 .as("★ 正常条目**有**作者（同理，否则'失效无作者'恒 null ⇒ 假绿）").isEqualTo("脱敏用户");
+        assertThat(valid.path("authorId").asLong())
+                .as("★ R-38：正常条目带作者 id（前端据此跳 /space/{id}）").isEqualTo(me.id);
 
         for (long invalidContent : new long[]{softDeleted, GHOST_CONTENT_ID}) {
             JsonNode item = requireItem(data.path("list"), invalidContent);
@@ -313,6 +315,8 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
             assertThat(item.path("coverUrl").isNull())
                     .as("★ 封面为 null —— isNull() 区分'键存在且为 null'与'键缺失'").isTrue();
             assertThat(item.path("authorName").isNull()).as("★ 作者为 null").isTrue();
+            assertThat(item.path("authorId").isNull())
+                    .as("★ R-38：失效条目**连作者 id 也不能给**（只清名字不清 id 仍能拼出空间链接）").isTrue();
             assertThat(item.path("contentId").asLong())
                     .as("★ 保留 contentId（移出要它：失效条目必须删得掉）").isEqualTo(invalidContent);
             assertThat(item.path("favoriteTime").asString())
@@ -348,6 +352,7 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
             assertThat(item.path("coverUrl").isNull())
                     .as("封面为 null（占位卡片不给素材）").isTrue();
             assertThat(item.path("authorName").isNull()).as("作者为 null").isTrue();
+            assertThat(item.path("authorId").isNull()).as("R-38：装不出来的条目同样不给作者 id").isTrue();
         }
         assertThat(contentIds(data.path("list")))
                 .as("★ 保留 contentId（移出要它：占位条目必须删得掉）")
@@ -517,7 +522,7 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
     // ========================================================================
 
     @Test
-    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {id, contentId, favoriteTime, invalid, title, coverUrl, authorName}")
+    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {id, contentId, favoriteTime, invalid, title, coverUrl, authorName, authorId}")
     void 形状契约() {
         TestUser me = register("13800004013", "形状用户");
         long folder = insertFolder(me.id, "唯一夹");
@@ -529,9 +534,9 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .containsExactlyInAnyOrder("list", "total", "page", "pageSize", "totalPages");
         assertThat(data.path("list").size()).isEqualTo(1);
         assertThat(data.path("list").get(0).propertyNames())
-                .as("条目只给'渲染一张卡片 + 移出'所必需的字段（多一个 = 把别处信息带出来）")
+                .as("条目只给'渲染一张卡片 + 移出 + 跳作者空间'所必需的字段（多一个 = 把别处信息带出来）")
                 .containsExactlyInAnyOrder("id", "contentId", "favoriteTime", "invalid",
-                        "title", "coverUrl", "authorName");
+                        "title", "coverUrl", "authorName", "authorId");
     }
 
     // ========================================================================

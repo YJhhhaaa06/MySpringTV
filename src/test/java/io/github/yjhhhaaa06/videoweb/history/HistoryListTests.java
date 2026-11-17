@@ -28,8 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       复算一遍比对，不复用被测实现；</li>
  *   <li><b>{@code total}</b>：独立 oracle = {@code SELECT COUNT(*) FROM watch_history WHERE user_id=?}
  *       —— **包含**失效行（历史不可删、占位不缩水）；</li>
- *   <li><b>占位三字段</b>：出自 {@code history.md} §三「失效行：title=内容已失效、
- *       coverUrl/authorName/durationSeconds=null、progress 保留」；</li>
+ *   <li><b>占位四字段</b>：出自 {@code history.md} §三「失效行：title=内容已失效、
+ *       coverUrl/authorName/authorId/durationSeconds=null、progress 保留」；</li>
  *   <li><b>失效判据</b>：装载契约"取不到"（软删 / 视频行缺失），**不是** {@code durationSeconds == null}、
  *       也**不是** {@code file_exists = 0}（{@code history.md} §八）。</li>
  * </ul>
@@ -259,6 +259,8 @@ class HistoryListTests extends AbstractContentIntegrationTest {
         assertThat(row.path("title").asString()).isEqualTo("正常标题");
         assertThat(row.path("coverUrl").asString()).isEqualTo("/upload/cover/" + contentId + ".png");
         assertThat(row.path("authorName").asString()).isEqualTo(AUTHOR);
+        assertThat(row.path("authorId").asLong())
+                .as("R-38：正常行带作者 id（前端据此跳 /space/{id}）").isEqualTo(authorId);
         assertThat(row.path("durationSeconds").asInt()).isEqualTo(600);
         assertThat(row.path("progress").asInt()).isEqualTo(123);
     }
@@ -312,6 +314,8 @@ class HistoryListTests extends AbstractContentIntegrationTest {
         assertThat(invalid.path("coverUrl").isNull()).as("封面为 null").isTrue();
         assertThat(invalid.path("authorName").isNull())
                 .as("★ 作者为 null —— 只换标题不清作者会让这条红").isTrue();
+        assertThat(invalid.path("authorId").isNull())
+                .as("★ R-38：作者 id 也为 null —— 只清名字不清 id 仍能拼出空间链接").isTrue();
         assertThat(invalid.path("durationSeconds").isNull())
                 .as("失效行时长取不到 ⇒ null（正常行有 600/900 作对照）").isTrue();
         assertThat(invalid.path("progress").asInt())
@@ -321,6 +325,7 @@ class HistoryListTests extends AbstractContentIntegrationTest {
         JsonNode valid = item(data.path("list"), alive);
         assertThat(valid.path("invalid").asBoolean()).isFalse();
         assertThat(valid.path("authorName").asString()).as("正常行作者照常返回").isEqualTo(AUTHOR);
+        assertThat(valid.path("authorId").asLong()).as("正常行作者 id 照常返回").isEqualTo(authorId);
         assertThat(valid.path("durationSeconds").asInt()).isEqualTo(600);
     }
 
@@ -345,6 +350,7 @@ class HistoryListTests extends AbstractContentIntegrationTest {
             assertThat(row.path("title").asString()).isEqualTo(INVALID_TITLE);
             assertThat(row.path("coverUrl").isNull()).isTrue();
             assertThat(row.path("authorName").isNull()).isTrue();
+            assertThat(row.path("authorId").isNull()).isTrue();
             assertThat(row.path("durationSeconds").isNull()).isTrue();
         }
         assertThat(item(data.path("list"), first).path("progress").asInt()).isEqualTo(7);
@@ -366,6 +372,7 @@ class HistoryListTests extends AbstractContentIntegrationTest {
         assertThat(row.path("title").asString()).isEqualTo(INVALID_TITLE);
         assertThat(row.path("coverUrl").isNull()).isTrue();
         assertThat(row.path("authorName").isNull()).isTrue();
+        assertThat(row.path("authorId").isNull()).isTrue();
         assertThat(row.path("durationSeconds").isNull()).isTrue();
         assertThat(row.path("progress").asInt()).isEqualTo(45);
         assertThat(data.path("total").asLong()).isEqualTo(1L);
@@ -396,7 +403,7 @@ class HistoryListTests extends AbstractContentIntegrationTest {
     }
 
     @Test
-    @DisplayName("★形状契约：信封 5 键；条目恰好 8 键（键名与设计 §三 的 JSON 逐字一致）")
+    @DisplayName("★形状契约：信封 5 键；条目恰好 9 键（键名与设计 §三 的 JSON 逐字一致）")
     void 形状契约() {
         long contentId = insertVideoContent(authorId, "形状内容");
         insertHistory(viewerId, contentId, 1, 1, "2020-01-01 00:00:00");
@@ -408,7 +415,7 @@ class HistoryListTests extends AbstractContentIntegrationTest {
         assertThat(data.path("list").get(0).propertyNames())
                 .as("★ 条目键集：逐字对齐 history.md §三 的 JSON 形状")
                 .containsExactlyInAnyOrder("contentId", "watchedTime", "invalid", "title",
-                        "coverUrl", "authorName", "progress", "durationSeconds");
+                        "coverUrl", "authorName", "authorId", "progress", "durationSeconds");
         // ⚠️ 如实声明：`Boolean invalid`（→ getInvalid）与 `boolean invalid`（→ isInvalid）在 Jackson
         //    下**都**序列化成 "invalid" ⇒ 这条键集断言**测不到**包装类型与否。保留包装是沿用
         //    WatchLaterItemVO 的形态（可表达 null），不是靠这条断言守的。
