@@ -110,9 +110,9 @@ onBeforeUnmount(clearTimer)
 <template>
   <div class="image-order" @keydown="onKeydown">
     <p v-if="selected !== null" class="image-order__hint" role="status">
-      已选中第 {{ selected + 1 }} 张 —— 点另一张图片交换位置，点自己或按 Esc 取消
+      已选中第 {{ selected + 1 }} 张，点另一张交换，按 Esc 取消
     </p>
-    <p v-else class="image-order__tip">长按某张图片（或直接点击）选中，再点另一张即可交换顺序</p>
+    <p v-else class="image-order__tip">长按或点击图片选中，再点另一张交换顺序</p>
 
     <div class="image-order__grid">
       <div

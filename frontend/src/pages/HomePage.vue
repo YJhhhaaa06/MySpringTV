@@ -165,12 +165,7 @@ onBeforeUnmount(() => {
           </button>
         </div>
 
-        <!-- 到底：会话级文案；块里不放按钮（此时右下浮层一定在）。
-             池子只有 1~3 条时 items 为空、内容全在轮播里 —— 仍算到底，不算空 -->
-        <p v-if="(view === 'done' || view === 'empty') && hasContent" class="home__done">
-          这次的推荐到底了
-        </p>
-
+        <!-- 错误 / 空态 -->
         <EmptyState
           v-if="view === 'error'"
           icon="tv"
@@ -184,7 +179,6 @@ onBeforeUnmount(() => {
           v-else-if="view === 'empty' && !hasContent"
           icon="tv"
           title="暂时没有内容"
-          description="刷新试试"
         >
           <button class="btn btn-blue" type="button" @click="refresh">刷新</button>
         </EmptyState>
@@ -320,14 +314,6 @@ onBeforeUnmount(() => {
 
 .home__more-retry:disabled {
   color: var(--text-4);
-}
-
-/* 到底：会话级（"这次的"），不承诺"全站已被你看完" */
-.home__done {
-  padding: 28px 0 8px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-3);
 }
 
 .home__sentinel {

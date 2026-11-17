@@ -162,6 +162,9 @@ function positive(raw: unknown): number {
 
 // ── 作品 ──────────────────────────────────────────────────────────────
 const header = ref<SpaceHeaderVM | null>(null)
+
+/** 右侧栏只剩自己的硬币卡；资料计数已在头部展示，不再重复一列 */
+const hasSidePanel = computed(() => header.value?.isSelf === true)
 const works = ref<SpaceWorksVM | null>(null)
 const featured = ref<VideoCardVM[]>([])
 const loading = ref(false)
@@ -1111,14 +1114,14 @@ function goItemPage(page: number): void {
               <button
                 class="space-meta__link"
                 type="button"
-                title="粉丝列表（需登录）"
+                title="粉丝列表"
                 @click="setTab('followers')"
               >粉丝 {{ formatCount(header?.followerCount) }}</button>
               <span class="space-meta__dot">·</span>
               <button
                 class="space-meta__link"
                 type="button"
-                title="关注列表（需登录）"
+                title="关注列表"
                 @click="setTab('following')"
               >关注 {{ formatCount(header?.followingCount) }}</button>
               <span class="space-meta__dot">·</span>
@@ -1159,7 +1162,7 @@ function goItemPage(page: number): void {
         <div
           v-if="!isRelationTab"
           class="space-layout"
-          :class="{ 'space-layout--single': tab === 'folders' }"
+          :class="{ 'space-layout--single': tab === 'folders' || !hasSidePanel }"
         >
           <section class="space-main">
             <!-- 主页（R-31）：最新 3 大卡 + 网格预览 6 + 查看全部；不分页 -->
@@ -1177,7 +1180,13 @@ function goItemPage(page: number): void {
                 </section>
 
                 <p v-if="!works.items.length" class="space-empty">
-                  {{ works.total > 0 ? '这一页没有内容，回第 1 页看看' : '这个 UP 主还没有投稿' }}
+                  {{
+                    works.total > 0
+                      ? '这一页没有内容，回第 1 页看看'
+                      : header?.isSelf
+                        ? '你还没有投稿'
+                        : '这个 UP 主还没有投稿'
+                  }}
                 </p>
                 <template v-else>
                   <VideoGrid v-if="homePreview.length" :items="homePreview" />
@@ -1212,7 +1221,9 @@ function goItemPage(page: number): void {
                 <button class="space-more-error__retry" type="button" @click="loadDynamic">重试</button>
               </div>
               <template v-else>
-                <p v-if="dynamicView === 'empty'" class="space-empty">这个 UP 主还没有发布过内容</p>
+                <p v-if="dynamicView === 'empty'" class="space-empty">
+                  {{ header?.isSelf ? '你还没有发布过内容' : '这个 UP 主还没有发布过内容' }}
+                </p>
                 <template v-else>
                   <div class="space-dynamic-list">
                     <DynamicCard
@@ -1238,8 +1249,6 @@ function goItemPage(page: number): void {
                     <span>{{ dynamicErrorText }}</span>
                     <button class="space-more-error__retry" type="button" @click="retryDynamics">重试</button>
                   </div>
-
-                  <p v-if="dynamicView === 'done'" class="space-done">这次的动态到底了</p>
                 </template>
               </template>
 
@@ -1255,7 +1264,13 @@ function goItemPage(page: number): void {
               <p v-else-if="error" class="space-empty space-empty--error">{{ error }}</p>
               <template v-else-if="works">
                 <p v-if="!works.items.length" class="space-empty">
-                  {{ works.total > 0 ? '这一页没有内容，回第 1 页看看' : '这个 UP 主还没有投稿' }}
+                  {{
+                    works.total > 0
+                      ? '这一页没有内容，回第 1 页看看'
+                      : header?.isSelf
+                        ? '你还没有投稿'
+                        : '这个 UP 主还没有投稿'
+                  }}
                 </p>
                 <template v-else>
                   <VideoGrid :items="works.items" />
@@ -1322,7 +1337,6 @@ function goItemPage(page: number): void {
                       v-else-if="!folders.length"
                       icon="star"
                       :title="isSelf ? '你还没有收藏夹' : '这个 UP 主还没有公开的收藏夹'"
-                      :description="isSelf ? '在播放页点收藏，选一个夹存进去。' : 'TA 还没有公开的收藏夹。'"
                     />
 
                     <template v-else-if="activeFolderId">
@@ -1374,28 +1388,9 @@ function goItemPage(page: number): void {
             </template>
           </section>
 
-          <aside v-if="tab !== 'folders'" class="space-side">
+          <aside v-if="tab !== 'folders' && hasSidePanel" class="space-side">
+            <!-- 硬币 / 签到：只在看自己时渲染 —— 余额与签到状态是私密事实。 -->
             <section class="side-card">
-              <h2 class="side-card__title">个人资料</h2>
-              <dl class="side-list">
-                <div class="side-list__row">
-                  <dt>粉丝数</dt>
-                  <dd>{{ formatCount(header?.followerCount) }}</dd>
-                </div>
-                <div class="side-list__row">
-                  <dt>关注数</dt>
-                  <dd>{{ formatCount(header?.followingCount) }}</dd>
-                </div>
-                <div class="side-list__row">
-                  <dt>投稿数</dt>
-                  <dd>{{ formatCount(header?.worksCount) }}</dd>
-                </div>
-              </dl>
-            </section>
-
-            <!-- 硬币 / 签到：与「个人资料」等宽（同一个 side 列，不另起宽度）。
-                 只在看自己时渲染 —— 余额与签到状态是私密事实。 -->
-            <section v-if="header?.isSelf" class="side-card">
               <h2 class="side-card__title">硬币</h2>
               <dl class="side-list">
                 <div class="side-list__row">
@@ -1415,10 +1410,6 @@ function goItemPage(page: number): void {
               >
                 {{ checkInSigned ? '今日已签到' : checkInBusy ? '签到中…' : '签到领 1 枚' }}
               </button>
-              <!-- 说明"为什么现在不能点"，而不是让用户猜灰按钮是坏了还是签过了 -->
-              <p class="checkin__hint">
-                {{ checkInSigned ? '明天 0 点后可以再领 1 枚' : '每日签到可得 1 枚硬币' }}
-              </p>
             </section>
           </aside>
         </div>
@@ -1595,7 +1586,7 @@ function goItemPage(page: number): void {
   align-items: start;
 }
 
-/* 收藏 tab 用 B 站式全宽浏览器（左栏 + 条目网格），不摆右侧资料卡 */
+/* 收藏 tab 用 B 站式全宽浏览器；没有右侧栏时也走单列 */
 .space-layout--single {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1709,13 +1700,6 @@ function goItemPage(page: number): void {
   text-decoration: underline;
 }
 
-.space-done {
-  padding: 18px 0 4px;
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: center;
-}
-
 .space-dynamic-sentinel {
   height: 1px;
 }
@@ -1797,13 +1781,6 @@ function goItemPage(page: number): void {
   background: var(--line-1);
   color: var(--text-3);
   cursor: not-allowed;
-}
-
-.checkin__hint {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--text-3);
 }
 
 .space-skeleton {

@@ -185,7 +185,7 @@ async function signIn(): Promise<void> {
       <EmptyState
         v-else-if="sessionState.status !== 'authenticated'"
         icon="user"
-        title="登录后查看关注列表"
+        :title="kind === 'following' ? '登录后查看关注列表' : '登录后查看粉丝列表'"
         description="登录后可查看关注与粉丝列表。"
       >
         <button class="btn btn-blue" type="button" @click="signIn">登录</button>
@@ -193,7 +193,12 @@ async function signIn(): Promise<void> {
 
       <p v-else-if="loading && !relation" class="relation-state">加载中…</p>
 
-      <EmptyState v-else-if="error" icon="user" title="关注列表加载失败" :description="error">
+      <EmptyState
+        v-else-if="error"
+        icon="user"
+        :title="kind === 'following' ? '关注列表加载失败' : '粉丝列表加载失败'"
+        :description="error"
+      >
         <button class="btn btn-blue" type="button" @click="load">重试</button>
       </EmptyState>
 

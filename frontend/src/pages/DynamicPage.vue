@@ -458,9 +458,6 @@ function followingHref(userId: number): string {
                 <span>{{ errorText }}</span>
                 <button class="dyn-more-error__retry" type="button" @click="retryMore">重试</button>
               </div>
-
-              <!-- 到底 = 会话级（窗口 ≤300），不承诺"全站刷完" -->
-              <p v-if="view === 'done'" class="dyn-done">这次的动态到底了</p>
             </template>
           </template>
 
@@ -487,7 +484,7 @@ function followingHref(userId: number): string {
 
             <p v-if="!following" class="dyn-following__state">加载中…</p>
             <p v-else-if="!following.items.length" class="dyn-following__state">
-              还没有关注任何人。去首页或播放页点「关注」，他们的投稿就会出现在左边。
+              还没有关注任何人。去首页或播放页点「关注」，他们的投稿就会出现在这里。
             </p>
             <ul v-else class="dyn-following__list">
               <li v-for="user in followingPreview" :key="user.id">
@@ -869,14 +866,6 @@ function followingHref(userId: number): string {
 
 .dyn-more-error__retry:hover {
   text-decoration: underline;
-}
-
-/* 到底 = 会话级（窗口 ≤300），不承诺"全站刷完" */
-.dyn-done {
-  padding: 18px 0 4px;
-  font-size: 12px;
-  color: var(--text-3);
-  text-align: center;
 }
 
 .dyn-sentinel {
