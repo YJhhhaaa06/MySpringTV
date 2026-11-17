@@ -296,7 +296,7 @@ function followingHref(userId: number): string {
         :title="authorId ? '登录后查看 TA 的动态' : '登录后查看关注动态'"
         :description="
           authorId
-            ? '登录后查看 TA 的动态。'
+            ? '登录后查看 TA 发布的投稿与图文。'
             : '登录后查看你关注的 UP 主的投稿与图文。'
         "
       >

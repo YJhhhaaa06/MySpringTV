@@ -272,7 +272,7 @@ onBeforeUnmount(() => {
                   @change="onFileSelected"
                 />
               </div>
-              <p class="avatar-dialog__hint">支持 JPG / PNG，原图 ≤10M</p>
+              <p class="avatar-dialog__hint">支持 JPG / PNG，原图 ≤10M；裁剪后保存为 180×180 JPG</p>
               <p v-if="fileError" class="avatar-dialog__error" role="alert">{{ fileError }}</p>
             </section>
           </div>

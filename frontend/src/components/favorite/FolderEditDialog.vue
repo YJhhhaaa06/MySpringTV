@@ -288,7 +288,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <p class="folder-edit__note">封面会立即保存。</p>
+          <p class="folder-edit__note">封面会立即保存；取消只放弃名称 / 公开的修改。</p>
 
           <label class="folder-edit__field">
             <span class="folder-edit__label">名称 <i>*</i></span>

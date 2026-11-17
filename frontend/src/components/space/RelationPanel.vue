@@ -186,7 +186,7 @@ async function signIn(): Promise<void> {
         v-else-if="sessionState.status !== 'authenticated'"
         icon="user"
         :title="kind === 'following' ? '登录后查看关注列表' : '登录后查看粉丝列表'"
-        description="登录后可查看关注与粉丝列表。"
+        :description="kind === 'following' ? '登录后可查看关注列表。' : '登录后可查看粉丝列表。'"
       >
         <button class="btn btn-blue" type="button" @click="signIn">登录</button>
       </EmptyState>

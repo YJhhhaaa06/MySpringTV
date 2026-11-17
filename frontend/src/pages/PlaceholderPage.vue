@@ -27,7 +27,6 @@ const feature = computed(() => {
       </span>
       <h1 class="placeholder-card__title">
         {{ feature.label }}
-        <span class="placeholder-card__badge">功能暂未开放</span>
       </h1>
       <p class="placeholder-card__note">该功能暂未开放，敬请期待。</p>
       <div class="placeholder-card__actions">
@@ -67,22 +66,10 @@ const feature = computed(() => {
 }
 
 .placeholder-card__title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
   margin-top: 18px;
   font-size: 20px;
   font-weight: 600;
   color: var(--text-1);
-}
-
-.placeholder-card__badge {
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-3);
-  background: var(--bg-2);
 }
 
 .placeholder-card__note {

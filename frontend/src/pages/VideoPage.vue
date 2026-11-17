@@ -215,7 +215,7 @@ function onCommentCount(count: number): void {
             :src="detail.images[0]"
             :alt="detail.title"
           />
-          <span v-else class="player__empty">暂无视频</span>
+          <span v-else class="player__empty">暂无内容</span>
         </div>
 
         <!-- 弹幕：本仓没有弹幕域 ⇒ 不渲染常驻说明条 -->

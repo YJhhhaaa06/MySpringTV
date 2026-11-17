@@ -164,7 +164,7 @@ function positive(raw: unknown): number {
 const header = ref<SpaceHeaderVM | null>(null)
 
 /** 右侧栏只剩自己的硬币卡；资料计数已在头部展示，不再重复一列 */
-const hasSidePanel = computed(() => header.value?.isSelf === true)
+const hasSidePanel = computed(() => isSelf.value)
 const works = ref<SpaceWorksVM | null>(null)
 const featured = ref<VideoCardVM[]>([])
 const loading = ref(false)
@@ -1183,7 +1183,7 @@ function goItemPage(page: number): void {
                   {{
                     works.total > 0
                       ? '这一页没有内容，回第 1 页看看'
-                      : header?.isSelf
+                      : isSelf
                         ? '你还没有投稿'
                         : '这个 UP 主还没有投稿'
                   }}
@@ -1222,7 +1222,7 @@ function goItemPage(page: number): void {
               </div>
               <template v-else>
                 <p v-if="dynamicView === 'empty'" class="space-empty">
-                  {{ header?.isSelf ? '你还没有发布过内容' : '这个 UP 主还没有发布过内容' }}
+                  {{ isSelf ? '你还没有发布过内容' : '这个 UP 主还没有发布过内容' }}
                 </p>
                 <template v-else>
                   <div class="space-dynamic-list">
@@ -1267,7 +1267,7 @@ function goItemPage(page: number): void {
                   {{
                     works.total > 0
                       ? '这一页没有内容，回第 1 页看看'
-                      : header?.isSelf
+                      : isSelf
                         ? '你还没有投稿'
                         : '这个 UP 主还没有投稿'
                   }}
@@ -1337,6 +1337,7 @@ function goItemPage(page: number): void {
                       v-else-if="!folders.length"
                       icon="star"
                       :title="isSelf ? '你还没有收藏夹' : '这个 UP 主还没有公开的收藏夹'"
+                      :description="isSelf ? '在播放页点收藏，选一个夹存进去。' : undefined"
                     />
 
                     <template v-else-if="activeFolderId">
@@ -1751,10 +1752,7 @@ function goItemPage(page: number): void {
   font-variant-numeric: tabular-nums;
 }
 
-/* 两张侧栏卡之间留出呼吸；宽度由 side 列决定（= 「个人资料」卡同宽） */
-.side-card + .side-card {
-  margin-top: 12px;
-}
+/* 宽度由 side 列决定 */
 
 .checkin__amount {
   display: inline-flex;
