@@ -363,17 +363,15 @@ function backToList(): void {
       <button class="link-btn" type="button" @click="backToList">← 稿件管理</button>
       <h1 v-if="phase === 'ready' && draft" class="edit-title">
         编辑{{ draft.isPost ? '图文' : '视频' }}
-        <span class="edit-id">id {{ contentId }}</span>
       </h1>
     </header>
 
-    <p v-if="phase === 'restoring'" class="edit-hint">正在恢复登录状态…</p>
+    <p v-if="phase === 'restoring'" class="edit-hint">加载中…</p>
 
     <EmptyState
       v-else-if="phase === 'anonymous'"
       icon="user"
       title="登录后才能编辑稿件"
-      description="编辑会直接覆盖线上内容，因此需要确认是作者本人。"
     >
       <button class="btn btn-blue" type="button" @click="login">立即登录</button>
     </EmptyState>
@@ -465,8 +463,6 @@ function backToList(): void {
               </button>
               <p class="cover-hint">
                 仅 MP4，≤50MB{{ draft.durationText ? `（当前 ${draft.durationText}）` : '' }}
-                <br />
-                更换后时长由服务端重新解析
               </p>
               <p v-if="busy === 'video'" class="edit-hint">正在上传视频…</p>
             </div>
@@ -541,7 +537,7 @@ function backToList(): void {
               type="text"
               maxlength="50"
               :disabled="draft.titleless"
-              :placeholder="draft.titleless ? '提交时将保存为「无标题」' : '请输入稿件标题'"
+              :placeholder="draft.titleless ? '已选择不使用标题' : '请输入稿件标题'"
               @input="clearError('title')"
             />
             <span class="counter">{{ draft.title.length }}/{{ TITLE_MAX }}</span>
@@ -549,7 +545,7 @@ function backToList(): void {
           <!-- `R-31`：取回时标题 === 魔串「无标题」⇒ 勾选态；取消勾选必须重新填标题 -->
           <label v-if="draft.isPost" class="titleless-toggle">
             <input v-model="draft.titleless" type="checkbox" @change="clearError('title')" />
-            <span>不使用标题（提交为「无标题」）</span>
+            <span>不使用标题</span>
           </label>
           <p v-if="errorOf('title')" class="field-error">{{ errorOf('title') }}</p>
         </div>
@@ -639,13 +635,6 @@ function backToList(): void {
   font-size: 16px;
   font-weight: 600;
   color: var(--text-1);
-}
-
-.edit-id {
-  margin-left: 8px;
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--text-4);
 }
 
 .edit-hint {

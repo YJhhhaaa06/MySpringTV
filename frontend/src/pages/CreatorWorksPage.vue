@@ -93,7 +93,7 @@ watch(
       <RouterLink class="btn btn-blue works-new" to="/creator">投稿</RouterLink>
     </header>
 
-    <p v-if="restoring" class="works-hint">正在恢复登录状态…</p>
+    <p v-if="restoring" class="works-hint">加载中…</p>
 
     <EmptyState
       v-else-if="!authenticated"
@@ -145,7 +145,6 @@ watch(
                 </RouterLink>
                 <p class="works-meta">
                   <span class="works-badge" :class="{ 'is-post': work.isPost }">{{ work.typeText }}</span>
-                  <span class="works-id">id {{ work.id }}</span>
                 </p>
               </div>
             </div>
@@ -322,10 +321,6 @@ watch(
 .works-badge.is-post {
   color: #d46b08;
   background: #fff4e6;
-}
-
-.works-id {
-  color: var(--text-4);
 }
 
 /* 列宽不在这里写：由 `.works-row` 的 grid-template-columns 统一决定，

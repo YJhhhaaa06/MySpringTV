@@ -409,7 +409,7 @@ async function submitPost(): Promise<void> {
 
     <!-- 页面级身份态：整页都属于"我" -->
     <section v-if="!authenticated" class="upload-gate">
-      <p v-if="sessionState.status === 'restoring'" class="upload-gate__restoring">正在恢复登录状态…</p>
+      <p v-if="sessionState.status === 'restoring'" class="upload-gate__restoring">加载中…</p>
       <EmptyState
         v-else
         icon="user"
@@ -425,7 +425,7 @@ async function submitPost(): Promise<void> {
         <span class="upload-success__icon"><AppIcon name="tv" :size="44" /></span>
         <h1 class="upload-success__title">投稿成功</h1>
         <p class="upload-success__note">
-          稿件已发布（内容 id {{ success.id }}），空间页会立刻出现；关注者的动态由后端投递。
+          稿件已发布。
         </p>
         <div class="upload-success__actions">
           <a class="btn btn-blue" :href="success.href" target="_blank" rel="noopener">
@@ -575,7 +575,7 @@ async function submitPost(): Promise<void> {
             <h2 class="upload-section__title">图片</h2>
             <p class="section-hint">
               可选；JPG / PNG / JPEG，单张 ≤50MB。已选 {{ postDraft.images.length }} 张，合计
-              {{ formatBytes(postImagesTotal) }}（九宫格预览只截取，详情页按原顺序展示）
+              {{ formatBytes(postImagesTotal) }}
             </p>
             <div class="image-grid">
               <div v-for="(url, index) in postImagePreviews" :key="index" class="image-tile">
@@ -661,7 +661,7 @@ async function submitPost(): Promise<void> {
                   type="text"
                   maxlength="50"
                   :disabled="postDraft.titleless || submitting"
-                  :placeholder="postDraft.titleless ? '提交时将保存为「无标题」' : '请输入标题'"
+                  :placeholder="postDraft.titleless ? '已选择不使用标题' : '请输入标题'"
                   @input="clearError('title')"
                 />
                 <span class="counter">{{ postDraft.title.length }}/{{ TITLE_MAX }}</span>
@@ -674,7 +674,7 @@ async function submitPost(): Promise<void> {
                   :disabled="submitting"
                   @change="clearError('title')"
                 />
-                <span>不使用标题（提交为「无标题」）</span>
+                <span>不使用标题</span>
               </label>
               <p v-if="errorOf('title')" class="field-error">{{ errorOf('title') }}</p>
             </div>
