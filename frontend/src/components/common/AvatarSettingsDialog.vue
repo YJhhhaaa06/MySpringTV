@@ -216,7 +216,6 @@ onBeforeUnmount(() => {
         <header class="avatar-dialog__head">
           <div>
             <h2 id="avatar-dialog-title" class="avatar-dialog__title">更换头像</h2>
-            <p class="avatar-dialog__note">我的头像 &gt; 更换头像</p>
           </div>
           <button class="avatar-dialog__close" type="button" aria-label="关闭" @click="close">
             <AppIcon name="close" :size="18" />
@@ -273,7 +272,7 @@ onBeforeUnmount(() => {
                   @change="onFileSelected"
                 />
               </div>
-              <p class="avatar-dialog__hint">支持 JPG / PNG，原图 ≤10M；裁剪后保存为 180×180 JPG</p>
+              <p class="avatar-dialog__hint">支持 JPG / PNG，原图 ≤10M</p>
               <p v-if="fileError" class="avatar-dialog__error" role="alert">{{ fileError }}</p>
             </section>
           </div>
@@ -318,12 +317,6 @@ onBeforeUnmount(() => {
   font-size: 16px;
   font-weight: 600;
   color: var(--text-1);
-}
-
-.avatar-dialog__note {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--text-3);
 }
 
 .avatar-dialog__close {

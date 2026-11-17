@@ -94,10 +94,6 @@ async function submit(): Promise<void> {
             {{ submitting ? '登录中…' : '登录' }}
           </button>
         </form>
-
-        <p class="login-modal__hint">
-          这是学习项目：没有扫码登录与短信验证码，注册页在后续窗口交付。
-        </p>
       </div>
     </div>
   </Teleport>
@@ -211,12 +207,5 @@ async function submit(): Promise<void> {
   height: 40px;
   margin-top: 18px;
   font-size: 15px;
-}
-
-.login-modal__hint {
-  margin-top: 16px;
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--text-3);
 }
 </style>

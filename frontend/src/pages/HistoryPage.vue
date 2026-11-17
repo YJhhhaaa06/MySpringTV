@@ -287,7 +287,7 @@ async function reloadAfterDelete(): Promise<void> {
         </div>
       </header>
 
-      <p v-if="!sessionReady" class="history-state">正在恢复登录态…</p>
+      <p v-if="!sessionReady" class="history-state">加载中…</p>
 
       <template v-else>
         <!-- 工具栏（R-26）：普通态 = 清空 / 批量管理；管理态 = 全选 / 已选择 N 条 / 删除 / 退出管理。
@@ -326,7 +326,7 @@ async function reloadAfterDelete(): Promise<void> {
           v-if="!loggedIn"
           icon="clock"
           title="登录后查看观看历史"
-          description="历史只属于账号：登录后按最后观看时间倒序，看到哪儿也一起同步（Bearer token，不用 Cookie）。"
+          description="登录后可查看观看历史，并在各设备间同步进度。"
         >
           <button class="btn btn-primary" type="button" @click="signIn">立即登录</button>
         </EmptyState>

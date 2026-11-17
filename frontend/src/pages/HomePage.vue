@@ -142,7 +142,6 @@ onBeforeUnmount(() => {
           class="home__refresh"
           type="button"
           :disabled="refreshing"
-          title="换一换：重新拉取推荐流（真接口，顺序每次不同）"
           @click="onInlineRefresh"
         >
           <AppIcon name="refresh" :size="20" :class="{ 'is-spinning': refreshing }" />

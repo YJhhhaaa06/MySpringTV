@@ -288,7 +288,7 @@ function followingHref(userId: number): string {
 <template>
   <main class="dynamic-page">
     <div class="page-content">
-      <p v-if="!sessionReady" class="dyn-state">正在恢复登录态…</p>
+      <p v-if="!sessionReady" class="dyn-state">加载中…</p>
 
       <EmptyState
         v-else-if="!loggedIn"
@@ -296,8 +296,8 @@ function followingHref(userId: number): string {
         :title="authorId ? '登录后查看 TA 的动态' : '登录后查看关注动态'"
         :description="
           authorId
-            ? '作者模式沿用动态页的登录门；TA 的空间动态是公开的，不登录也可以直接去空间看。'
-            : '动态流只属于账号：登录后按时间倒序显示你关注的 UP 主的投稿与图文（和 B 站一样，这个列表不公开）。'
+            ? '登录后查看 TA 的动态。'
+            : '登录后查看你关注的 UP 主的投稿与图文。'
         "
       >
         <button class="btn btn-blue" type="button" @click="signIn">登录</button>

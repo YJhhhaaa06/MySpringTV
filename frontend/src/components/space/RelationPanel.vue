@@ -180,13 +180,13 @@ async function signIn(): Promise<void> {
         <span v-if="relation?.total" class="relation-head__meta">共 {{ relation.total }} 人</span>
       </header>
 
-      <p v-if="sessionState.status === 'restoring'" class="relation-state">正在恢复登录态…</p>
+      <p v-if="sessionState.status === 'restoring'" class="relation-state">加载中…</p>
 
       <EmptyState
         v-else-if="sessionState.status !== 'authenticated'"
         icon="user"
         title="登录后查看关注列表"
-        description="关注关系只对账号可见（B 站同样要登录才能看）：登录后会显示这个 UP 主的关注与粉丝。"
+        description="登录后可查看关注与粉丝列表。"
       >
         <button class="btn btn-blue" type="button" @click="signIn">登录</button>
       </EmptyState>

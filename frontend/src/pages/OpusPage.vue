@@ -68,7 +68,7 @@ const authorInitial = computed(() => initialOf(detail.value?.authorName))
 
 async function load(): Promise<void> {
   if (!id.value) {
-    error.value = '地址里的内容 id 不合法'
+    error.value = '内容地址无效'
     loading.value = false
     return
   }

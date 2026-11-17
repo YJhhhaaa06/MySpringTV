@@ -49,14 +49,14 @@ async function signIn(): Promise<void> {
 <template>
   <main class="space-me-page page-main">
     <div class="page-content">
-      <p v-if="!sessionReady" class="space-me-loading">正在恢复登录态…</p>
+      <p v-if="!sessionReady" class="space-me-loading">加载中…</p>
       <p v-else-if="loggedIn" class="space-me-loading">正在跳转到你的空间…</p>
 
       <EmptyState
         v-else
         icon="user"
         title="登录后查看自己的空间"
-        description="「收藏」入口需要先知道你是谁：登录后会自动跳到你的个人空间收藏 tab。"
+        description="登录后查看你的收藏夹。"
       >
         <button class="btn btn-primary" type="button" @click="signIn">立即登录</button>
         <a class="btn btn-ghost" href="/">先回首页</a>

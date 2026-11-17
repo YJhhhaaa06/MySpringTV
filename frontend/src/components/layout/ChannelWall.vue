@@ -12,11 +12,11 @@ import AppIcon from '../common/AppIcon.vue'
 <template>
   <section class="channel-wall" aria-label="频道">
     <div class="channel-wall__circles">
-      <a class="circle" :href="featureUrl('feed')" title="动态：动态页后续窗口交付">
+      <a class="circle" :href="featureUrl('feed')">
         <span class="circle__icon circle__icon--dynamic"><AppIcon name="dynamic" :size="20" /></span>
         <span class="circle__label">动态</span>
       </a>
-      <a class="circle" :href="featureUrl('popular')" title="热门：本仓没有排行榜端点（永远占位）">
+      <a class="circle" :href="featureUrl('popular')">
         <span class="circle__icon circle__icon--popular"><AppIcon name="fire" :size="20" /></span>
         <span class="circle__label">热门</span>
       </a>
@@ -28,7 +28,6 @@ import AppIcon from '../common/AppIcon.vue'
         :key="channel.key"
         class="channel-tag"
         :href="featureUrl(channel.key)"
-        :title="`${channel.label}：分区页本专项不做（占位页）`"
       >
         {{ channel.label }}
       </a>

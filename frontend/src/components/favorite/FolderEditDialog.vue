@@ -11,12 +11,11 @@ import FolderCover from './FolderCover.vue'
 import CoverCropper from '../creator/CoverCropper.vue'
 
 /**
- * 收藏夹信息弹窗（`R-35`）：封面 / 名称 / 公开 / 简介占位。
+ * 收藏夹信息弹窗（`R-35`）：封面 / 名称 / 公开。
  *
  * <h2>封面为什么"选图即上传"</h2>
  * 对齐 B 站：点封面才换图，裁剪确认后立即 `PUT /favorite-folders/{id}/cover`；
- * 名称 / 公开走「保存」。所以**取消只放弃名称与公开，不撤销已上传的封面** ——
- * 弹窗里必须把这句话写给用户看，不能让他以为点取消就全回滚。
+ * 名称 / 公开走「保存」。
  *
  * <h2>为什么上传后要父级重拉 folders</h2>
  * 上传端点只回 200 无体、不返回新 URL（自定义文件是新的 UUID）⇒ 这里先用裁剪产物的
@@ -24,8 +23,7 @@ import CoverCropper from '../creator/CoverCropper.vue'
  * `watch(folder.coverUrl)` 覆盖本地预览。
  *
  * <h2>简介</h2>
- * `favorite_folder.description` 列 V2 就存在，但实体 / VO / DTO 未接；本窗按拍板
- * **只做只读占位**，不做"能输入但保存时丢弃"的假功能。
+ * 简介未接入，不渲染输入框。
  */
 const props = defineProps<{ folder: LibraryFolderVM }>()
 
@@ -268,7 +266,6 @@ onBeforeUnmount(() => {
               class="folder-edit__cover"
               type="button"
               :disabled="busy"
-              title="点击更换封面"
               @click="openFilePicker"
             >
               <FolderCover :cover-url="displayCoverUrl" :alt="folder.name" :icon-size="26" />
@@ -291,7 +288,7 @@ onBeforeUnmount(() => {
             </div>
           </section>
 
-          <p class="folder-edit__note">封面会立即生效；取消只放弃名称 / 公开的修改，不会撤销已上传的封面。</p>
+          <p class="folder-edit__note">封面会立即保存。</p>
 
           <label class="folder-edit__field">
             <span class="folder-edit__label">名称 <i>*</i></span>
@@ -323,16 +320,6 @@ onBeforeUnmount(() => {
             />
           </div>
 
-          <label class="folder-edit__field">
-            <span class="folder-edit__label">简介</span>
-            <textarea
-              class="folder-edit__intro"
-              rows="3"
-              disabled
-              placeholder="暂不支持收藏夹简介（本仓未接入）"
-            ></textarea>
-          </label>
-
           <p v-if="error" class="folder-edit__error" role="alert">{{ error }}</p>
 
           <footer class="folder-edit__foot">
@@ -359,7 +346,7 @@ onBeforeUnmount(() => {
     :source-url="cropSourceUrl"
     :file-name="cropFileName"
     heading="裁剪收藏夹封面"
-    note="按 16:9 裁切：框里看到的就是收藏夹头部与主页夹卡的封面"
+    note="按 16:9 裁切。"
     @cropped="onCropped"
     @close="onCropClose"
   />
@@ -553,19 +540,6 @@ onBeforeUnmount(() => {
 .folder-edit__switch:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.folder-edit__intro {
-  width: 100%;
-  margin-top: 6px;
-  padding: 8px 10px;
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--text-3);
-  background: var(--bg-1);
-  resize: none;
 }
 
 .folder-edit__error {

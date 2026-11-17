@@ -54,7 +54,7 @@ onBeforeUnmount(() => {
         <header class="preview__head">
           <div>
             <h2 id="preview-title" class="preview__title">封面预览</h2>
-            <p class="preview__note">框的比例与裁切方式跟真页面一致；框外部分观众看不到</p>
+            <p class="preview__note">框外部分不会展示。</p>
           </div>
           <button class="preview__close" type="button" aria-label="关闭" @click="close">
             <AppIcon name="close" :size="18" />

@@ -227,8 +227,8 @@ onBeforeUnmount(() => {
             :href="`${user.spaceHref}?tab=following`"
             target="_blank"
             rel="noopener"
-            title="关注列表（新标签页）"
-            aria-label="关注列表（新标签页）"
+            title="关注列表"
+            aria-label="关注列表"
           >
             <span class="user-menu__stat-value">{{ formatCount(counts?.followingCount) }}</span>
             <span class="user-menu__stat-label">关注</span>
@@ -238,8 +238,8 @@ onBeforeUnmount(() => {
             :href="`${user.spaceHref}?tab=followers`"
             target="_blank"
             rel="noopener"
-            title="粉丝列表（新标签页）"
-            aria-label="粉丝列表（新标签页）"
+            title="粉丝列表"
+            aria-label="粉丝列表"
           >
             <span class="user-menu__stat-value">{{ formatCount(counts?.followerCount) }}</span>
             <span class="user-menu__stat-label">粉丝</span>
@@ -249,8 +249,8 @@ onBeforeUnmount(() => {
             :href="user.spaceHref"
             target="_blank"
             rel="noopener"
-            title="我的投稿（新标签页）"
-            aria-label="我的投稿（新标签页）"
+            title="我的投稿"
+            aria-label="我的投稿"
           >
             <span class="user-menu__stat-value">{{ formatCount(counts?.worksCount) }}</span>
             <span class="user-menu__stat-label">动态</span>

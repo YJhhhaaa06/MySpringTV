@@ -52,7 +52,6 @@ onUnmounted(() => {
           class="nav-item"
           :class="{ 'is-placeholder': item.placeholder }"
           :href="item.href"
-          :title="item.placeholder ? `${item.label}：本专项不做（占位页）` : undefined"
         >
           {{ item.label }}
         </a>
@@ -80,7 +79,6 @@ onUnmounted(() => {
           class="header-icon"
           :class="{ 'is-placeholder': action.placeholder }"
           :href="action.href"
-          :title="action.placeholder ? `${action.label}（占位页）` : action.label"
           :aria-label="action.label"
         >
           <AppIcon :name="action.icon" :size="20" />

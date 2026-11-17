@@ -44,7 +44,7 @@ const props = withDefaults(
     /** 说明文案：不同封面位的展示尺寸不同，别把「播放器」写死在收藏夹弹窗里 */
     note?: string
   }>(),
-  { note: '按 16:9 裁切：框里看到的就是卡片与播放器里看到的' },
+  { note: '按 16:9 裁切。' },
 )
 
 const emit = defineEmits<{
