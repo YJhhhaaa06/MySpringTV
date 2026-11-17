@@ -12,7 +12,7 @@ import AppIcon from '../common/AppIcon.vue'
 <template>
   <section class="channel-wall" aria-label="频道">
     <div class="channel-wall__circles">
-      <a class="circle" :href="featureUrl('feed')">
+      <a class="circle" href="/dynamic">
         <span class="circle__icon circle__icon--dynamic"><AppIcon name="dynamic" :size="20" /></span>
         <span class="circle__label">动态</span>
       </a>
