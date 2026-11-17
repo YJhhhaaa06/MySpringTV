@@ -186,13 +186,14 @@ filesort。新索引**前三列就是排序键**，第四列 `progress_seconds` 
 
 ```json
 {"contentId":3,"watchedTime":"2026-10-21T00:00:00","invalid":false,
- "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者",
+ "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者","authorId":1,
  "progress":123,"durationSeconds":600}
 ```
 
 - 正常行：`invalid=false`，字段从 `ContentService#loadContentVOs` 抄出；`durationSeconds` 同源。
-- 失效行：`invalid=true`、`title="内容已失效"`、`coverUrl/authorName/durationSeconds=null`、
+- 失效行：`invalid=true`、`title="内容已失效"`、`coverUrl/authorName/authorId/durationSeconds=null`、
   **`progress` 保留**（历史数据仍在）。判据 = 装载契约"取不到"（不存在 / 已删 / 媒体损坏）。
+- `authorId`（`R-38`）：前端据此拼 `/space/{id}`；失效行必须 `null`（R-03 脱敏 —— 只清名字不清 id 仍能拼出空间链接）。
 - `watchedTime` = `watch_history.update_time`（最后上报时间），不是首次观看时间。
 - ★ 本类**一个形状两个角色**（同 `WatchLaterItemVO`）：Mapper 行类型只填
   `contentId / watchedTime / progress`；其余字段由 Service 组装。`invalid` **必须用包装
