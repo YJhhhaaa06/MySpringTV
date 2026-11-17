@@ -2,6 +2,7 @@ import type { components } from '../../types/api'
 import type { CommentPageVM, CommentRepliesVM, CommentVM, CurrentUserVM } from '../../types/ui'
 import { serverNow } from '../serverClock'
 import { formatCommentTime } from './format'
+import { optionalSpaceHref } from './links'
 
 /**
  * 评论（`CommentVO` / 楼中楼）→ 页面视图模型。
@@ -34,6 +35,8 @@ export function toComment(
     parentId: node.parentId ?? null,
     authorId,
     authorName: name,
+    // R-38：作者名 / 头像跳个人空间；userId 缺失（0）⇒ null，渲染层退化成纯文本
+    authorHref: optionalSpaceHref(authorId),
     initial: (Array.from(name)[0] ?? 'U').toUpperCase(),
     avatarUrl: node.avatarUrl?.trim() || null,
     content: node.content?.trim() ?? '',
@@ -43,6 +46,8 @@ export function toComment(
     replyCount: typeof node.replyCount === 'number' ? node.replyCount : 0,
     replies: children.map((child) => toComment(child, viewerId, now)),
     replyToName: node.replyToUsername?.trim() || null,
+    // R-38：只有后端给了 replyToUserId 才可跳；回复主楼（null）时本来就不渲染 @ 前缀
+    replyToHref: optionalSpaceHref(node.replyToUserId),
     canDelete: viewerId !== null && authorId === viewerId,
     timeText: formatCommentTime(node.createTime, now),
   }
@@ -95,13 +100,17 @@ export function toPublishedComment(input: {
   content: string
   viewer: CurrentUserVM | null
   replyToName?: string | null
+  /** 被回复者 id（`R-38`）：只有回复楼中楼时才有，主楼 / 回复主楼为 null */
+  replyToUserId?: number | null
 }): CommentVM {
   const name = input.viewer?.name?.trim() || '我'
+  const authorId = input.viewer?.id ?? 0
   return {
     id: input.id,
     parentId: input.parentId,
-    authorId: input.viewer?.id ?? 0,
+    authorId,
     authorName: name,
+    authorHref: optionalSpaceHref(authorId),
     initial: input.viewer?.initial || (Array.from(name)[0] ?? '我').toUpperCase(),
     avatarUrl: input.viewer?.avatarUrl ?? null,
     content: input.content,
@@ -110,6 +119,7 @@ export function toPublishedComment(input: {
     replyCount: 0,
     replies: [],
     replyToName: input.replyToName ?? null,
+    replyToHref: optionalSpaceHref(input.replyToUserId),
     canDelete: true,
     timeText: '刚刚',
   }

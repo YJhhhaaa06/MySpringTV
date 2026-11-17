@@ -17,7 +17,7 @@ import type { components } from '../../types/api'
 import type { HistoryGroupVM, HistoryItemVM } from '../../types/ui'
 import { serverNow } from '../serverClock'
 import { formatClockTime, formatDayLabel, formatDuration } from './format'
-import { videoHref } from './links'
+import { optionalSpaceHref, videoHref } from './links'
 
 /**
  * `HistoryItemVO` → 历史卡片（进度按 `progress / durationSeconds` 真算）。
@@ -56,6 +56,8 @@ export function toHistoryItem(
     title: item.title?.trim() || '已失效内容',
     coverUrl: invalid ? null : item.coverUrl?.trim() || null,
     authorName: invalid ? '' : item.authorName?.trim() || '',
+    // R-38：失效条目不拼作者链接（后端 authorId 也回 null，这里再守一道）
+    authorHref: invalid ? null : optionalSpaceHref(item.authorId),
     invalid,
     badgeText,
     progressPercent,

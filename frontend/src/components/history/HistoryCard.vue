@@ -121,7 +121,16 @@ function onCardClick(event: MouseEvent): void {
       <p class="history-card__meta">
         <template v-if="item.authorName">
           <AppIcon name="user" :size="13" />
-          <span class="history-card__author">{{ item.authorName }}</span>
+          <!-- R-38：有 authorHref 才做链接；失效 / 后端没给 authorId ⇒ 纯文本（不做死链） -->
+          <a
+            v-if="item.authorHref"
+            class="history-card__author"
+            :href="item.authorHref"
+            target="_blank"
+            rel="noopener"
+            :title="`进入 ${item.authorName} 的空间`"
+          >{{ item.authorName }}</a>
+          <span v-else class="history-card__author">{{ item.authorName }}</span>
           <span v-if="metaTime" class="history-card__dot">·</span>
         </template>
         <template v-if="metaTime">
@@ -333,6 +342,10 @@ function onCardClick(event: MouseEvent): void {
   max-width: 9em;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+a.history-card__author:hover {
+  color: var(--brand-blue);
 }
 
 .history-card__dot {

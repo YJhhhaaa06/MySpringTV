@@ -6,12 +6,13 @@
  * （含私密夹与稍后再看）—— 数据源与登录要求都不同，所以不复用 `toPublicFolder`。
  *
  * <h2>★ 不假装（都来自后端 VO 的真实缺口）</h2>
- * `FavoriteItemVO` / `WatchLaterItemVO` 没有 `authorId` / `durationSeconds` / 发布时间
- * ⇒ 作者只能渲染成纯文本、不显示时长与日期（GAP-16）。
+ * `FavoriteItemVO` / `WatchLaterItemVO` 仍没有 `durationSeconds` / 发布时间
+ * ⇒ 不显示时长与日期（GAP-16）。`R-38` 起两者带 `authorId`，作者名可跳空间；
+ * 失效条目后端回 `null`，这里不拼链接。
  */
 import type { components } from '../../types/api'
 import type { LibraryFolderVM, VideoCardVM } from '../../types/ui'
-import { videoHref } from './links'
+import { optionalSpaceHref, videoHref } from './links'
 
 /**
  * `FavoriteFolderVO`（我的夹，含私密）→ 收藏浏览器条目。
@@ -50,7 +51,7 @@ export function toWatchLaterCard(item: components['schemas']['WatchLaterItemVO']
     previewText: null,
     durationText: null,
     authorName: item.authorName?.trim() || (item.invalid === true ? '' : '未知UP主'),
-    authorHref: null,
+    authorHref: item.invalid === true ? null : optionalSpaceHref(item.authorId),
     dateText: '',
     playCountText: null,
     danmakuText: null,

@@ -106,19 +106,26 @@ describe('toPublicFolder', () => {
 })
 
 describe('toFavoriteItemCard（FavoriteItemVO 比 ContentVO 少一大半字段）', () => {
-  it('★ 没有 authorId ⇒ 作者链接为 null（不做死链）', () => {
+  it('★ R-38：有 authorId ⇒ 作者链接 = /space/{id}（收藏页/公开夹共用）', () => {
     const card = toFavoriteItemCard({
       id: 9,
       contentId: 65,
       title: '[AI高松灯] 壱雫空',
       coverUrl: '/upload/cover/a.png',
       authorName: '一号员工',
+      authorId: 1,
       favoriteTime: '2026-10-25T10:00:00',
       invalid: false,
     })
-    expect(card.authorHref).toBeNull()
+    expect(card.authorHref).toBe('/space/1')
     expect(card.authorName).toBe('一号员工')
     expect(card.href).toBe('/video/65')
+  })
+
+  it('★ 缺 authorId / 0 / 失效 ⇒ 作者链接为 null（不拼 /space/0 死链）', () => {
+    expect(toFavoriteItemCard({ contentId: 65, authorName: '作者' }).authorHref).toBeNull()
+    expect(toFavoriteItemCard({ contentId: 65, authorName: '作者', authorId: 0 }).authorHref).toBeNull()
+    expect(toFavoriteItemCard({ contentId: 65, authorName: null, authorId: 1, invalid: true }).authorHref).toBeNull()
   })
 
   it('★ 没有时长 / 发布时间 ⇒ 都不显示（不拿收藏时间冒充发布日期）', () => {

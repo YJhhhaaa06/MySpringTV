@@ -153,11 +153,13 @@ function onCardClick(event: MouseEvent): void {
       >{{ item.title }}</a>
       <p class="video-card__meta">
         <AppIcon name="user" :size="13" />
-        <!-- 收藏夹条目（FavoriteItemVO）没有 authorId ⇒ 作者只能渲染成纯文本，不做死链 -->
+        <!-- R-38：有 authorHref 才可跳作者空间（新标签页）；失效 / 缺 id 渲染纯文本，不做死链 -->
         <a
           v-if="item.authorHref"
           class="video-card__author"
           :href="item.authorHref"
+          target="_blank"
+          rel="noopener"
           :title="`进入 ${item.authorName} 的空间`"
         >
           {{ item.authorName }}

@@ -16,6 +16,7 @@ function history(fields: Partial<Record<keyof HistoryItemVO, unknown>> = {}): Hi
     title: '标题',
     coverUrl: '/upload/cover/x.png',
     authorName: '作者',
+    authorId: 1,
     progress: 120,
     durationSeconds: 600,
     ...fields,
@@ -27,6 +28,7 @@ describe('toHistoryItem', () => {
     const item = toHistoryItem(history(), SH)
     expect(item.contentId).toBe(7)
     expect(item.href).toBe('/video/7')
+    expect(item.authorHref).toBe('/space/1') // R-38：作者名可跳空间
     expect(item.badgeText).toBe('02:00/10:00')
     expect(item.progressPercent).toBe(20) // 120 / 600
     // 服务端串 09:05（上海）⇒ +08:00 用户看到 09:05
@@ -63,15 +65,28 @@ describe('toHistoryItem', () => {
     expect(item.progressPercent).toBe(0)
   })
 
+  it('★ 缺 authorId / 0 ⇒ 作者链接为 null（不拼 /space/0 死链）', () => {
+    expect(toHistoryItem(history({ authorId: null }), SH).authorHref).toBeNull()
+    expect(toHistoryItem(history({ authorId: 0 }), SH).authorHref).toBeNull()
+  })
+
   it('失效条目：不显示进度 / 作者，但**保留观看时间**（历史数据是真的）', () => {
     const item = toHistoryItem(
-      history({ invalid: true, title: '内容已失效', coverUrl: null, authorName: null, durationSeconds: null }),
+      history({
+        invalid: true,
+        title: '内容已失效',
+        coverUrl: null,
+        authorName: null,
+        authorId: null,
+        durationSeconds: null,
+      }),
       SH,
     )
     expect(item.invalid).toBe(true)
     expect(item.title).toBe('内容已失效')
     expect(item.coverUrl).toBeNull()
     expect(item.authorName).toBe('')
+    expect(item.authorHref).toBeNull()
     expect(item.badgeText).toBe('')
     expect(item.progressPercent).toBe(0)
     expect(item.watchedTimeText).toBe('09:05')

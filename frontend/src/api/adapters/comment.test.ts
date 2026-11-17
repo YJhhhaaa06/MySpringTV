@@ -39,6 +39,7 @@ describe('toComment', () => {
     )
     expect(vm.id).toBe(14)
     expect(vm.initial).toBe('五')
+    expect(vm.authorHref).toBe('/space/4') // R-38：作者名 / 头像跳空间
     expect(vm.likeCount).toBe(3)
     expect(vm.liked).toBe(false)
     expect(vm.replies).toHaveLength(1)
@@ -74,6 +75,18 @@ describe('toComment', () => {
   it('楼中楼的「回复 @xxx」来自 replyToUsername；主楼为 null', () => {
     expect(toComment(comment({ parentId: 14, replyToUsername: '哈中王' }), null).replyToName).toBe('哈中王')
     expect(toComment(comment(), null).replyToName).toBeNull()
+  })
+
+  it('★ R-38：回复 @xxx 可跳被回复者空间（replyToUserId 有值才拼链接）', () => {
+    const vm = toComment(comment({ parentId: 14, replyToUsername: '哈中王', replyToUserId: 6 }), null)
+    expect(vm.replyToHref).toBe('/space/6')
+    expect(toComment(comment({ parentId: 14, replyToUsername: '哈中王', replyToUserId: null }), null).replyToHref)
+      .toBeNull()
+  })
+
+  it('★ userId 缺失 / 0 ⇒ 作者链接为 null（不拼 /space/0 死链）', () => {
+    expect(toComment(comment({ userId: 0 }), null).authorHref).toBeNull()
+    expect(toComment(comment({ userId: undefined }), null).authorHref).toBeNull()
   })
 
   it('昵称缺失 ⇒ 匿名用户 + U 首字（不渲染空头像）', () => {
@@ -138,6 +151,7 @@ describe('toPublishedComment', () => {
     })
     expect(vm.id).toBe(501)
     expect(vm.authorName).toBe('frontend_demo')
+    expect(vm.authorHref).toBe('/space/233')
     expect(vm.initial).toBe('F')
     expect(vm.canDelete).toBe(true)
     expect(vm.likeCount).toBe(0)
@@ -145,9 +159,17 @@ describe('toPublishedComment', () => {
   })
 
   it('回复：带上被 @ 的人与主楼 id', () => {
-    const vm = toPublishedComment({ id: 502, parentId: 14, content: '同意', viewer: null, replyToName: '哈中王' })
+    const vm = toPublishedComment({
+      id: 502,
+      parentId: 14,
+      content: '同意',
+      viewer: null,
+      replyToName: '哈中王',
+      replyToUserId: 6,
+    })
     expect(vm.parentId).toBe(14)
     expect(vm.replyToName).toBe('哈中王')
+    expect(vm.replyToHref).toBe('/space/6')
     expect(vm.authorName).toBe('我')
   })
 })

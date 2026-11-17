@@ -7,7 +7,7 @@ import type {
   VideoCardVM,
 } from '../../types/ui'
 import { initialOf } from './format'
-import { videoHref } from './links'
+import { optionalSpaceHref, videoHref } from './links'
 import { toVideoCard } from './videoCard'
 import { serverNow } from '../serverClock'
 
@@ -82,9 +82,10 @@ export function toPublicFolder(folder: components['schemas']['PublicFavoriteFold
 /**
  * `FavoriteItemVO` → 卡片。
  *
- * <p>★ 这个 VO 比 `ContentVO` **少一大半信息**：没有 `type`、没有 `durationSeconds`、
- * **没有 `authorId`** ⇒ 作者链接只能留空（卡片渲染成纯文本），时长角标不显示，
- * 发布日期也没有（只有 `favoriteTime`，那是"收藏时间"，拿它当发布日期就是编）。
+ * <p>★ 这个 VO 比 `ContentVO` **少一大半信息**：没有 `type`、没有 `durationSeconds`，
+ * 时长角标不显示，发布日期也没有（只有 `favoriteTime`，那是"收藏时间"，拿它当发布日期就是编）。
+ * <p>★ `R-38` 起 VO 带 `authorId` ⇒ 作者名可跳 `/space/{id}`；失效条目后端回 `null`，
+ * 这里也不拼链接（不做死链）。
  * <p>★ 没有 `type` ⇒ 链接只能先落 `/video/{id}`；播放页取到详情发现是图文后会
  * 重定向到 `/opus/{id}`（GAP-16 的前端兜底，见 `architecture/frontend/前端.md` §六）。
  * <p>`invalid === true` = 内容已删 / 不可见，卡片打"已失效"角标而不是藏起来
@@ -100,7 +101,7 @@ export function toFavoriteItemCard(item: components['schemas']['FavoriteItemVO']
     previewText: null,
     durationText: null,
     authorName: item.authorName?.trim() || '未知UP主',
-    authorHref: null,
+    authorHref: item.invalid === true ? null : optionalSpaceHref(item.authorId),
     dateText: '',
     playCountText: null,
     danmakuText: null,

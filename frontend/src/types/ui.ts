@@ -194,6 +194,8 @@ export interface CommentVM {
   parentId: number | null
   authorId: number
   authorName: string
+  /** 作者空间链接（`R-38`）；`null` = 没有有效作者 id（不做死链） */
+  authorHref: string | null
   /** 昵称首字（无 `authorId` 时的头像兜底；默认头像按 `authorId` 分配） */
   initial: string
   /** 作者生效头像 URL（`R-37` 随响应内联；null = 老后端缺字段，按 `authorId` 回落） */
@@ -207,6 +209,8 @@ export interface CommentVM {
   replies: CommentVM[]
   /** 被回复者（楼中楼的 `回复 @xxx` 前缀）；主楼为 null */
   replyToName: string | null
+  /** 被回复者空间链接（`R-38`，来自 `replyToUserId`）；null = 没给 id（@ 名字渲染成纯文本） */
+  replyToHref: string | null
   /** 当前登录用户能否删（自己的评论才显示删除按钮） */
   canDelete: boolean
   /** 评论时间（`刚刚` / `N分钟前` / `N小时前` / `YYYY-MM-DD HH:MM`）；空串 = 缺时间或脏数据，渲染处不显示 */
@@ -311,6 +315,8 @@ export interface HistoryItemVM {
   coverUrl: string | null
   /** 失效时为空串（后端不返回原作者 —— R-03 脱敏） */
   authorName: string
+  /** 作者空间链接（`R-38`）；失效 / 后端没给 `authorId` ⇒ null（不渲染死链） */
+  authorHref: string | null
   invalid: boolean
   /**
    * 封面右下角角标（B 站历史页口径）：

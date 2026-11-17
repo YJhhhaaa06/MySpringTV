@@ -1350,6 +1350,7 @@ export interface components {
             name?: string;
         };
         FavoriteItemVO: {
+            authorId?: number | null;
             authorName?: string | null;
             /** Format: int64 */
             contentId?: number;
@@ -1374,6 +1375,7 @@ export interface components {
             username?: string;
         };
         HistoryItemVO: {
+            authorId?: number | null;
             authorName?: string | null;
             /** Format: int64 */
             contentId?: number;
@@ -1611,6 +1613,7 @@ export interface components {
         WatchLaterItemVO: {
             /** Format: date-time */
             addedTime?: string;
+            authorId?: number | null;
             authorName?: string | null;
             /** Format: int64 */
             contentId?: number;

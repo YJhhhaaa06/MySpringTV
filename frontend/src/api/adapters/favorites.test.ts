@@ -26,6 +26,7 @@ function watchLater(fields: Partial<Record<keyof WatchLaterItemVO, unknown>> = {
     title: '标题',
     coverUrl: '/upload/cover/x.png',
     authorName: '作者',
+    authorId: 1,
     ...fields,
   } as WatchLaterItemVO
 }
@@ -60,13 +61,19 @@ describe('toMyFolder', () => {
 })
 
 describe('toWatchLaterCard', () => {
-  it('正常条目：contentId 当 id，作者无 id ⇒ authorHref 为 null（纯文本）', () => {
+  it('正常条目：contentId 当 id，作者跳 /space/{id}（R-38）', () => {
     const card = toWatchLaterCard(watchLater())
     expect(card.id).toBe(7)
     expect(card.href).toBe('/video/7')
     expect(card.authorName).toBe('作者')
-    expect(card.authorHref).toBeNull()
+    expect(card.authorHref).toBe('/space/1')
     expect(card.durationText).toBeNull() // VO 没有时长字段（GAP-16）
+  })
+
+  it('★ 缺 authorId / 0 / 失效 ⇒ authorHref 为 null（不做死链）', () => {
+    expect(toWatchLaterCard(watchLater({ authorId: null })).authorHref).toBeNull()
+    expect(toWatchLaterCard(watchLater({ authorId: 0 })).authorHref).toBeNull()
+    expect(toWatchLaterCard(watchLater({ authorId: 1, invalid: true })).authorHref).toBeNull()
   })
 
   it('★ addedTime 是"加入稍后再看的时间"，不是发布时间 ⇒ dateText 必须留空', () => {
@@ -75,11 +82,12 @@ describe('toWatchLaterCard', () => {
 
   it('失效条目：标题用后端占位文案、作者/封面不编造', () => {
     const card = toWatchLaterCard(
-      watchLater({ invalid: true, title: '内容已失效', coverUrl: null, authorName: null }),
+      watchLater({ invalid: true, title: '内容已失效', coverUrl: null, authorName: null, authorId: null }),
     )
     expect(card.invalid).toBe(true)
     expect(card.title).toBe('内容已失效')
     expect(card.coverUrl).toBeNull()
     expect(card.authorName).toBe('') // 不是「未知UP主」——后端没给就是不给了（R-03 脱敏）
+    expect(card.authorHref).toBeNull()
   })
 })
