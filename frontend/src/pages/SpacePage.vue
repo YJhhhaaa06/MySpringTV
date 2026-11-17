@@ -1752,8 +1752,6 @@ function goItemPage(page: number): void {
   font-variant-numeric: tabular-nums;
 }
 
-/* 宽度由 side 列决定 */
-
 .checkin__amount {
   display: inline-flex;
   align-items: center;
