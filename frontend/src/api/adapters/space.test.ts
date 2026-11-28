@@ -5,12 +5,14 @@ import { toFavoriteItemCard, toPublicFolder, toSpaceHeader, toSpaceWorks } from 
 type ProfileVO = components['schemas']['ProfileVO']
 type PageResultContentVO = components['schemas']['PageResultContentVO']
 
-const now = new Date('2026-10-25T12:00:00')
+/** 上海正午（**带偏移**：`createTime` 按 +08:00 解释，夹具必须同源） */
+const now = new Date('2026-10-25T12:00:00+08:00')
 
 function profile(fields: Partial<Record<keyof ProfileVO, unknown>> = {}): ProfileVO {
   return {
     userId: 1,
     username: '一号员工',
+    avatarUrl: '/avatars/default-3.svg',
     followerCount: 9,
     followCount: 1,
     isFollowed: false,
@@ -20,14 +22,17 @@ function profile(fields: Partial<Record<keyof ProfileVO, unknown>> = {}): Profil
 }
 
 describe('toSpaceHeader', () => {
-  it('资料都是真接口数字；昵称首字当头像（后端没有 avatar）', () => {
+  it('资料都是真接口数字；avatarUrl 原样带出（R-27）', () => {
     const header = toSpaceHeader(profile(), null)
     expect(header.id).toBe(1)
     expect(header.name).toBe('一号员工')
     expect(header.initial).toBe('一')
+    expect(header.avatarUrl).toBe('/avatars/default-3.svg')
     expect(header.followerCount).toBe(9)
     expect(header.followingCount).toBe(1)
     expect(header.worksCount).toBe(30)
+
+    expect(toSpaceHeader({}, null).avatarUrl).toBeNull()
   })
 
   it('★ isSelf：只有"看自己的空间"才不显示关注按钮', () => {
@@ -84,30 +89,43 @@ describe('toSpaceWorks', () => {
 })
 
 describe('toPublicFolder', () => {
-  it('公开收藏夹：名字与条目数（后端不返回私密夹，前端不用过滤）', () => {
-    expect(toPublicFolder({ id: 14, name: '默认收藏夹', itemCount: 3 })).toEqual({
+  it('公开收藏夹：名字 / 条目数 / 封面；私密固定 false、默认夹未知为 null', () => {
+    expect(toPublicFolder({ id: 14, name: '默认收藏夹', itemCount: 3, coverUrl: '/upload/cover/a.png' })).toEqual({
       id: 14,
       name: '默认收藏夹',
       itemCount: 3,
+      coverUrl: '/upload/cover/a.png',
+      hasCustomCover: false,
+      isPrivate: false,
+      isDefault: null,
     })
     expect(toPublicFolder({}).name).toBe('未命名收藏夹')
+    expect(toPublicFolder({}).coverUrl).toBeNull()
+    expect(toPublicFolder({ coverUrl: '   ' }).coverUrl).toBeNull()
   })
 })
 
 describe('toFavoriteItemCard（FavoriteItemVO 比 ContentVO 少一大半字段）', () => {
-  it('★ 没有 authorId ⇒ 作者链接为 null（不做死链）', () => {
+  it('★ R-38：有 authorId ⇒ 作者链接 = /space/{id}（收藏页/公开夹共用）', () => {
     const card = toFavoriteItemCard({
       id: 9,
       contentId: 65,
       title: '[AI高松灯] 壱雫空',
       coverUrl: '/upload/cover/a.png',
       authorName: '一号员工',
+      authorId: 1,
       favoriteTime: '2026-10-25T10:00:00',
       invalid: false,
     })
-    expect(card.authorHref).toBeNull()
+    expect(card.authorHref).toBe('/space/1')
     expect(card.authorName).toBe('一号员工')
     expect(card.href).toBe('/video/65')
+  })
+
+  it('★ 缺 authorId / 0 / 失效 ⇒ 作者链接为 null（不拼 /space/0 死链）', () => {
+    expect(toFavoriteItemCard({ contentId: 65, authorName: '作者' }).authorHref).toBeNull()
+    expect(toFavoriteItemCard({ contentId: 65, authorName: '作者', authorId: 0 }).authorHref).toBeNull()
+    expect(toFavoriteItemCard({ contentId: 65, authorName: null, authorId: 1, invalid: true }).authorHref).toBeNull()
   })
 
   it('★ 没有时长 / 发布时间 ⇒ 都不显示（不拿收藏时间冒充发布日期）', () => {

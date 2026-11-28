@@ -327,9 +327,11 @@ async function submitVideo(): Promise<void> {
   submitting.value = true
   progress.value = 0
   stage.value = 'uploading'
-  const key = videoKeys.keyFor(draftSignature(videoDraft))
+  // 快照：上传可能要几十秒，期间用户继续编辑不能让"签名时的草稿"和"真正提交的载荷"错位
+  const draft = { ...videoDraft }
+  const key = videoKeys.keyFor(draftSignature(draft))
   try {
-    const id = await publishVideo(videoDraft, key, videoPool, (loaded, total) => {
+    const id = await publishVideo(draft, key, videoPool, (loaded, total) => {
       progress.value = progressPercent(loaded, total)
       if (progress.value >= 100) stage.value = 'processing'
     })
@@ -356,9 +358,11 @@ async function submitPost(): Promise<void> {
   submitting.value = true
   progress.value = 0
   stage.value = 'uploading'
-  const key = postKeys.keyFor(draftSignature(postDraft))
+  // 快照（数组也复制）：理由同视频；另防"上传期间勾/取消不使用标题"让指纹与载荷错位
+  const draft = { ...postDraft, images: [...postDraft.images] }
+  const key = postKeys.keyFor(draftSignature(draft))
   try {
-    const id = await publishPost(postDraft, key, postPool, (loaded, total) => {
+    const id = await publishPost(draft, key, postPool, (loaded, total) => {
       progress.value = progressPercent(loaded, total)
       if (progress.value >= 100) stage.value = 'processing'
     })
@@ -405,7 +409,7 @@ async function submitPost(): Promise<void> {
 
     <!-- 页面级身份态：整页都属于"我" -->
     <section v-if="!authenticated" class="upload-gate">
-      <p v-if="sessionState.status === 'restoring'" class="upload-gate__restoring">正在恢复登录状态…</p>
+      <p v-if="sessionState.status === 'restoring'" class="upload-gate__restoring">加载中…</p>
       <EmptyState
         v-else
         icon="user"
@@ -421,7 +425,7 @@ async function submitPost(): Promise<void> {
         <span class="upload-success__icon"><AppIcon name="tv" :size="44" /></span>
         <h1 class="upload-success__title">投稿成功</h1>
         <p class="upload-success__note">
-          稿件已发布（内容 id {{ success.id }}），空间页会立刻出现；关注者的动态由后端投递。
+          稿件已发布。
         </p>
         <div class="upload-success__actions">
           <a class="btn btn-blue" :href="success.href" target="_blank" rel="noopener">
@@ -571,7 +575,7 @@ async function submitPost(): Promise<void> {
             <h2 class="upload-section__title">图片</h2>
             <p class="section-hint">
               可选；JPG / PNG / JPEG，单张 ≤50MB。已选 {{ postDraft.images.length }} 张，合计
-              {{ formatBytes(postImagesTotal) }}（九宫格预览只截取，详情页按原顺序展示）
+              {{ formatBytes(postImagesTotal) }}
             </p>
             <div class="image-grid">
               <div v-for="(url, index) in postImagePreviews" :key="index" class="image-tile">
@@ -646,7 +650,9 @@ async function submitPost(): Promise<void> {
             </div>
 
             <div class="field">
-              <label class="field__label" for="post-title"><i class="required">*</i>标题</label>
+              <label class="field__label" for="post-title">
+                <i v-if="!postDraft.titleless" class="required">*</i>标题
+              </label>
               <div class="input-wrap">
                 <input
                   id="post-title"
@@ -654,11 +660,22 @@ async function submitPost(): Promise<void> {
                   class="input"
                   type="text"
                   maxlength="50"
-                  placeholder="请输入标题"
+                  :disabled="postDraft.titleless || submitting"
+                  :placeholder="postDraft.titleless ? '已选择不使用标题' : '请输入标题'"
                   @input="clearError('title')"
                 />
                 <span class="counter">{{ postDraft.title.length }}/{{ TITLE_MAX }}</span>
               </div>
+              <!-- `R-31`：纯文字动态也可以没有标题；提交时写魔串「无标题」（含直角括号） -->
+              <label class="titleless-toggle">
+                <input
+                  v-model="postDraft.titleless"
+                  type="checkbox"
+                  :disabled="submitting"
+                  @change="clearError('title')"
+                />
+                <span>不使用标题</span>
+              </label>
               <p v-if="errorOf('title')" class="field-error">{{ errorOf('title') }}</p>
             </div>
 
@@ -728,7 +745,7 @@ async function submitPost(): Promise<void> {
     <CoverPreview
       v-if="postCover.previewOpen"
       :src="postCover.preview"
-      :title="postDraft.title"
+      :title="postDraft.titleless ? '无标题' : postDraft.title"
       @close="postCover.previewOpen = false"
     />
   </div>
@@ -992,6 +1009,20 @@ async function submitPost(): Promise<void> {
   font-size: 12px;
   color: var(--text-3);
   pointer-events: none;
+}
+
+.titleless-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--text-3);
+  cursor: pointer;
+}
+
+.titleless-toggle input {
+  accent-color: var(--brand-blue);
 }
 
 .field-error {

@@ -26,7 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  *   <li>★ <b>分页单位是收藏记录行</b>（G12）：{@code total} <b>含</b>失效条目（R-07），
  *       页与页之间**不重不漏**（并集 = 全量、交集 = 空）；</li>
  *   <li>★ <b>失效条目脱敏</b>（R-03）：{@code invalid=true}、标题是「内容已失效」、
- *       {@code coverUrl} / {@code authorName} 恒为 {@code null} ——
+ *       {@code coverUrl} / {@code authorName} / {@code authorId} 恒为 {@code null} ——
  *       <b>不含原标题 / 封面 / 作者</b>；且失效条目**保留 {@code contentId}**（移出要它）；</li>
  *   <li>★ <b>"装不出来"也占位</b>（R-11）：视频行缺失 / 未知 type 的 {@code is_deleted = 0}
  *       内容 ⇒ 同样 {@code invalid=true} + 占位（口径"**看不了 ≈ 失效**"）；</li>
@@ -55,20 +55,30 @@ import static org.assertj.core.api.Assertions.assertThat;
  *       这是 R-11 口径的**唯一钉子**（旧实现"JOIN content + is_deleted"在此注入下不会红：
  *       它本来就测不出"视频行缺失 / 未知 type"）；</li>
  *   <li>{@code ORDER BY} 的 {@code i.create_time DESC} 换成 {@code i.id DESC} ⇒ 倒序与分页用例变红；</li>
- *   <li>{@code countByFolderId} 加 {@code JOIN content ... is_deleted = 0} ⇒ total 变小 ⇒
- *       "total 含失效"与分页并集用例变红；</li>
+ *   <li>★ <b>2026-11-15 起"我的"夹内分页换了两条 SQL</b>（归属 + total 合并成
+ *       {@code FavoriteFolderDao#findOwnerAndItemCount}），**对位注入点随之改变**：
+ *       <ul>
+ *         <li>{@code LEFT JOIN} 改 {@code JOIN} ⇒ {@code 空夹返回空页而非404}（200→404）与
+ *             {@code 归属与参数错误线}（他人的**空**夹 403→404）一起变红（实测 2 红）；</li>
+ *         <li>注释掉 {@code FavoriteService#listFolderItems} 的 {@code requireOwnerId}
+ *             ⇒ {@code 归属与参数错误线} 与 {@code 他人非空夹仍然403} 一起变红（403→200，实测 2 红）；</li>
+ *         <li>{@code COUNT(i.id)} 写成 {@code COUNT(*)} ⇒ 空夹被算成 1 条 ⇒ 空夹用例变红；</li>
+ *         <li>去掉 {@code WHERE f.id = #{id}} ⇒ 多行 ⇒ {@code TooManyResultsException} ⇒ 500。</li>
+ *       </ul></li>
+ *   <li>去掉 {@code findPageByFolderId} 的 {@code folder_id = ?} 条件 ⇒ {@code total包含失效条目}
+ *       变红（total 4→6、list 4→6）。⚠️ 判别力来自该用例的"**干扰夹**"对照 —— T8 只读审查
+ *       发现原夹具全为单夹，去掉 {@code folder_id} 过滤**可能仍绿**，故已把对照固化进夹具。</li>
  *   <li>去掉 {@code /api/v1/favorites} 的 {@code @RequiresLogin} ⇒ {@code SecurityContractTests} 变红
  *       （而本类 HTTP 用例**全绿** —— 又一次证实 T2 教训：HTTP 侧的 401 由 {@code @CurrentUserId}
  *       的参数解析器兜出，对 {@code @RequiresLogin} 机制是**假绿**）。</li>
- *   <li>★ <b>T8 补</b>：去掉 {@code countByFolderId} / {@code findPageByFolderId} 的
- *       {@code folder_id = ?} 条件 ⇒ {@code total包含失效条目} 变红（total 4→6、list 4→6）。
- *       ⚠️ 判别力来自该用例新增的"**干扰夹**"对照 —— T8 只读审查发现原夹具全为单夹，
- *       去掉 {@code folder_id} 过滤**可能仍绿**，故已把对照固化进夹具。</li>
  * </ul>
- * ⚠️ 已随 T6 残留提交（2026-10-09）作废的旧注入点（机制已不在本域，别再按它们注入、也别把
- * "注入后不变红"读成测试没判别力）："LEFT JOIN 改 INNER JOIN"、"SQL 的 invalid 恒 0"、
- * "c.is_deleted 写成 = 1" —— 三者针对旧的"自持 SQL 判失效"；新机制下对位物是上面前两条
- * （content 装载契约折叠 + 本域占位组装）。
+ * ⚠️ <b>对 {@code countByFolderId} 的注入已不再是本端点的判别点</b>（2026-11-15 起它只服务
+ * 容量判定与"他人公开"路径）：给它加 {@code JOIN content}、或去掉它的 {@code folder_id}，本类
+ * **不产生**红点 —— 别据此判断测试有没有判别力（注入点已随实现迁移）。
+ * ⚠️ 已随 T6 残留提交（2026-10-09）作废的旧注入点（机制已不在本域）："SQL 的 invalid 恒 0"、
+ * "c.is_deleted 写成 = 1" —— 两者针对旧的"自持 SQL 判失效"，新机制下对位物是上面两条
+ * （content 装载契约折叠 + 本域占位组装）。★ "LEFT JOIN 改 INNER JOIN" **不再作废**，
+ * 但它现在打的是 {@code findOwnerAndItemCount}，不是旧 SQL 的失效判定。
  *
  * <h2>★ 一次实测到的假绿，已修（T6-2b）</h2>
  * 首轮注入"把排序键换成 {@code i.id DESC}"得到 **0 红** —— 夹具按"先插最早收的、后插最近收的"
@@ -291,6 +301,8 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .isEqualTo("/upload/cover/" + alive + ".png");
         assertThat(valid.path("authorName").asString())
                 .as("★ 正常条目**有**作者（同理，否则'失效无作者'恒 null ⇒ 假绿）").isEqualTo("脱敏用户");
+        assertThat(valid.path("authorId").asLong())
+                .as("★ R-38：正常条目带作者 id（前端据此跳 /space/{id}）").isEqualTo(me.id);
 
         for (long invalidContent : new long[]{softDeleted, GHOST_CONTENT_ID}) {
             JsonNode item = requireItem(data.path("list"), invalidContent);
@@ -303,6 +315,8 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
             assertThat(item.path("coverUrl").isNull())
                     .as("★ 封面为 null —— isNull() 区分'键存在且为 null'与'键缺失'").isTrue();
             assertThat(item.path("authorName").isNull()).as("★ 作者为 null").isTrue();
+            assertThat(item.path("authorId").isNull())
+                    .as("★ R-38：失效条目**连作者 id 也不能给**（只清名字不清 id 仍能拼出空间链接）").isTrue();
             assertThat(item.path("contentId").asLong())
                     .as("★ 保留 contentId（移出要它：失效条目必须删得掉）").isEqualTo(invalidContent);
             assertThat(item.path("favoriteTime").asString())
@@ -338,6 +352,7 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
             assertThat(item.path("coverUrl").isNull())
                     .as("封面为 null（占位卡片不给素材）").isTrue();
             assertThat(item.path("authorName").isNull()).as("作者为 null").isTrue();
+            assertThat(item.path("authorId").isNull()).as("R-38：装不出来的条目同样不给作者 id").isTrue();
         }
         assertThat(contentIds(data.path("list")))
                 .as("★ 保留 contentId（移出要它：占位条目必须删得掉）")
@@ -372,6 +387,17 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .as("★ total 必须等于收藏**记录**数（含失效）—— 与 /folder/list 的 itemCount 同一口径")
                 .isEqualTo(oracleItemCount(folder));
         assertThat(data.path("list").size()).as("一页装得下 4 条 ⇒ 满页返回（不跳过失效）").isEqualTo(4);
+
+        // ★ 跨端点同口径（2026-11-15）：本端点的 total 与夹列表的 itemCount 现在来自**两条不同
+        //   SQL**（findOwnerAndItemCount vs findByUserIdWithItemCount）—— "同一个数"只能靠断言钉住，
+        //   否则"夹上写 4 条、进去只有 3 条"这类漂移没有任何用例能发现。
+        JsonNode folders = Envelope.data(get("/api/v1/favorite-folders", me.token));
+        assertThat(folderItemCount(folders, folder))
+                .as("★ total ↔ /favorite-folders 的 itemCount 必须逐值相等（含失效条目）")
+                .isEqualTo(data.path("total").asLong());
+        assertThat(folderItemCount(folders, noiseFolder))
+                .as("对照：干扰夹的 itemCount 各算各的（两夹不得混算）")
+                .isEqualTo(2L);
 
         // ⚠️ 按 contentId 定位而不是按下标 —— 列表是**收藏时间倒序**，下标与插入序无关
         //   （本例下标 0 恰恰是最晚收藏的"管理员下架"那条）。
@@ -441,8 +467,18 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
         long theirs = insertFolder(other.id, "乙的夹");
         insertItem(mine, me.id, insertContent(me.id, "甲的内容", 0), 1);
 
-        assertThat(list(me.token, theirs, null, null).getStatusCode().value())
+        ResponseEntity<String> theirsResp = list(me.token, theirs, null, null);
+        assertThat(theirsResp.getStatusCode().value())
                 .as("别人的夹 ⇒ 403（与改名/删除/移出同一口径）").isEqualTo(403);
+        // ★ 403 的**文案**也是判据：2026-11-15 把归属判定抽成 requireOwnerId（本类内单点），
+        //   若两处各写一句，会慢慢漂开而没人发现。用写路径的同一条拒绝做对照（DELETE 先判归属，
+        //   不会真的删掉别人的夹）。
+        ResponseEntity<String> theirsDelete = delete("/api/v1/favorite-folders/" + theirs, me.token);
+        assertThat(theirsDelete.getStatusCode().value()).isEqualTo(403);
+        assertThat(Envelope.msg(theirsResp))
+                .as("403 文案必须与写路径逐字相同（判据与文案只留一处）")
+                .isNotBlank()
+                .isEqualTo(Envelope.msg(theirsDelete));
         assertThat(list(me.token, 999999999L, null, null).getStatusCode().value())
                 .as("不存在的夹 ⇒ 404").isEqualTo(404);
         assertThat(get("/api/v1/favorites", me.token).getStatusCode().value())
@@ -451,6 +487,20 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .as("folderId 非数字 ⇒ 400（与缺参同源，由 Spring 参数绑定拦）").isEqualTo(400);
         assertThat(list(me.token, mine, null, null).getStatusCode().value())
                 .as("自己的夹 ⇒ 200").isEqualTo(200);
+    }
+
+    @Test
+    @DisplayName("★他人的「非空」夹 ⇒ 403：判据是归属，不是「有没有条目」")
+    void 他人非空夹仍然403() {
+        TestUser me = register("13800004013", "甲");
+        TestUser other = register("13800004014", "乙");
+        long theirs = insertFolder(other.id, "乙的非空夹");
+        insertItem(theirs, other.id, insertContent(other.id, "乙的内容", 0), 1);
+
+        assertThat(oracleItemCount(theirs)).as("对照：该夹确实非空（≠ 0 条）").isEqualTo(1L);
+        assertThat(list(me.token, theirs, null, null).getStatusCode().value())
+                .as("★ 非空但别人的夹同样是 403 —— 防「total == 0 就 404」这类半吊子写法")
+                .isEqualTo(403);
     }
 
     @Test
@@ -472,7 +522,7 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
     // ========================================================================
 
     @Test
-    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {id, contentId, favoriteTime, invalid, title, coverUrl, authorName}")
+    @DisplayName("★形状契约：信封恰好 5 键；条目恰好 {id, contentId, favoriteTime, invalid, title, coverUrl, authorName, authorId}")
     void 形状契约() {
         TestUser me = register("13800004013", "形状用户");
         long folder = insertFolder(me.id, "唯一夹");
@@ -484,9 +534,9 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
                 .containsExactlyInAnyOrder("list", "total", "page", "pageSize", "totalPages");
         assertThat(data.path("list").size()).isEqualTo(1);
         assertThat(data.path("list").get(0).propertyNames())
-                .as("条目只给'渲染一张卡片 + 移出'所必需的字段（多一个 = 把别处信息带出来）")
+                .as("条目只给'渲染一张卡片 + 移出 + 跳作者空间'所必需的字段（多一个 = 把别处信息带出来）")
                 .containsExactlyInAnyOrder("id", "contentId", "favoriteTime", "invalid",
-                        "title", "coverUrl", "authorName");
+                        "title", "coverUrl", "authorName", "authorId");
     }
 
     // ========================================================================
@@ -586,6 +636,19 @@ class FavoriteItemListTests extends AbstractHttpIntegrationTest {
         Long n = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM favorite_item WHERE folder_id = ?", Long.class, folderId);
         return n == null ? 0L : n;
+    }
+
+    /**
+     * 从 {@code GET /api/v1/favorite-folders} 的响应里取某个夹的 {@code itemCount}
+     * （跨端点同口径断言用；夹不在列表里 ⇒ 直接报出实际 id 集，而不是让下游 NPE）。
+     */
+    private static long folderItemCount(JsonNode folders, long folderId) {
+        for (JsonNode folder : folders) {
+            if (folder.path("id").asLong() == folderId) {
+                return folder.path("itemCount").asLong();
+            }
+        }
+        throw new AssertionError("夹列表里应当有 id=" + folderId + " 的夹，实际：" + folders);
     }
 
     /**

@@ -84,6 +84,9 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         auditResult.setScanTime(FIXED_TIME);
         MediaAuditItem auditItem = new MediaAuditItem();
         auditItem.setLastVerifyTime(FIXED_TIME);
+        // GAP-12：评论时间也走同一条时间契约（新增 VO 字段不会自动进本清单，必须显式登记）
+        CommentVO commentTime = new CommentVO();
+        commentTime.setCreateTime(FIXED_TIME);
 
         Map<String, Object> cases = new LinkedHashMap<>();
         cases.put("ContentVO.createTime", content);
@@ -94,6 +97,7 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         cases.put("CouponOrderVO.createTime", couponOrder);
         cases.put("MediaAuditResult.scanTime", auditResult);
         cases.put("MediaAuditItem.lastVerifyTime", auditItem);
+        cases.put("CommentVO.createTime", commentTime);
 
         Map<String, String> fields = Map.of(
                 "ContentVO.createTime", "createTime",
@@ -103,7 +107,8 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
                 "CouponVO.beginTime", "beginTime",
                 "CouponOrderVO.createTime", "createTime",
                 "MediaAuditResult.scanTime", "scanTime",
-                "MediaAuditItem.lastVerifyTime", "lastVerifyTime");
+                "MediaAuditItem.lastVerifyTime", "lastVerifyTime",
+                "CommentVO.createTime", "createTime");
 
         cases.forEach((label, vo) -> {
             JsonNode node = mapper.readTree(mapper.writeValueAsString(vo)).path(fields.get(label));
@@ -130,10 +135,13 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         FavoriteItemVO favoriteItem = new FavoriteItemVO();
         favoriteItem.setId(10L);
         favoriteItem.setContentId(11L);
+        favoriteItem.setAuthorId(21L);
         WatchLaterItemVO watchLater = new WatchLaterItemVO();
         watchLater.setContentId(12L);
+        watchLater.setAuthorId(22L);
         HistoryItemVO history = new HistoryItemVO();
         history.setContentId(13L);
+        history.setAuthorId(23L);
         CouponVO coupon = new CouponVO();
         coupon.setId(14L);
         CouponOrderVO couponOrder = new CouponOrderVO();
@@ -143,7 +151,7 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         media.setMediaId(17L);
         media.setContentId(18L);
         ContentCreatedVO created = new ContentCreatedVO(19L);
-        FollowUserVO followUser = new FollowUserVO(20L, "u", false, false);
+        FollowUserVO followUser = new FollowUserVO(20L, "u", "/avatars/default-3.svg", false, false);
 
         Map<String, Object[]> cases = new LinkedHashMap<>();
         // label → [VO, 字段名]
@@ -156,6 +164,10 @@ class PayloadShapeContractTests extends AbstractIntegrationTest {
         cases.put("FavoriteItemVO.contentId", new Object[]{favoriteItem, "contentId"});
         cases.put("WatchLaterItemVO.contentId", new Object[]{watchLater, "contentId"});
         cases.put("HistoryItemVO.contentId", new Object[]{history, "contentId"});
+        // R-38：三个列表条目新增的 authorId 也是 ID 字段（null 只出现在失效占位）
+        cases.put("FavoriteItemVO.authorId", new Object[]{favoriteItem, "authorId"});
+        cases.put("WatchLaterItemVO.authorId", new Object[]{watchLater, "authorId"});
+        cases.put("HistoryItemVO.authorId", new Object[]{history, "authorId"});
         cases.put("CouponVO.id", new Object[]{coupon, "id"});
         cases.put("CouponOrderVO.id", new Object[]{couponOrder, "id"});
         cases.put("CouponOrderVO.couponId", new Object[]{couponOrder, "couponId"});

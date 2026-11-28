@@ -117,6 +117,8 @@ class PublicFolderItemsTests extends AbstractHttpIntegrationTest {
         assertThat(normal.path("invalid").asBoolean()).isFalse();
         assertThat(normal.path("title").asString()).isEqualTo("正常内容2");
         assertThat(normal.path("authorName").asString()).as("作者来自 content 装载契约").isEqualTo("被看的人");
+        assertThat(normal.path("authorId").asLong())
+                .as("R-38：公开面同样带作者 id（前端据此跳 /space/{id}）").isEqualTo(owner.id);
     }
 
     // ========================================================================
@@ -198,6 +200,8 @@ class PublicFolderItemsTests extends AbstractHttpIntegrationTest {
             assertThat(item.path("title").asString()).as("★ 不得带原标题（R-03）").isNotEqualTo("作者已删的");
             assertThat(item.path("coverUrl").isNull()).isTrue();
             assertThat(item.path("authorName").isNull()).isTrue();
+            assertThat(item.path("authorId").isNull())
+                    .as("R-38：失效条目连作者 id 也不能给（只清名字不清 id 仍能拼出空间链接）").isTrue();
             assertThat(item.path("contentId").asLong()).as("保留 contentId").isEqualTo(invalidContent);
         }
     }
@@ -219,7 +223,7 @@ class PublicFolderItemsTests extends AbstractHttpIntegrationTest {
     }
 
     @Test
-    @DisplayName("分页 + 形状：pageSize 生效、信封 5 键、条目 7 键（复用 PageResult<FavoriteItemVO>，不新造）")
+    @DisplayName("分页 + 形状：pageSize 生效、信封 5 键、条目 8 键（复用 PageResult<FavoriteItemVO>，不新造）")
     void 分页与形状契约() {
         TestUser owner = register("13800005007", "分页夹主");
         long folder = insertFolder(owner.id, "分页公开夹", false, false);
@@ -238,7 +242,7 @@ class PublicFolderItemsTests extends AbstractHttpIntegrationTest {
         assertThat(page1.path("list").get(0).propertyNames())
                 .as("条目形状与 /api/v1/favorites **同形**（复用 FavoriteItemVO）")
                 .containsExactlyInAnyOrder("id", "contentId", "favoriteTime", "invalid",
-                        "title", "coverUrl", "authorName");
+                        "title", "coverUrl", "authorName", "authorId");
     }
 
     @Test

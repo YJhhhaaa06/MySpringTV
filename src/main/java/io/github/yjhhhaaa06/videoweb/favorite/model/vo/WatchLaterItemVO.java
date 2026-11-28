@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
  * 稍后再看清单里的一条（{@code GET /api/v1/watch-later} 的条目，收藏三期 T17）。
  *
  * <h2>★ 与 {@link FavoriteItemVO} 同形，但用 {@code addedTime}（用户 2026-10-14 决策 D3）</h2>
- * 两者渲染一张卡片所需的字段完全相同：{@code {contentId, 「时间」, invalid, title, coverUrl, authorName}}。
+ * 两者渲染一张卡片所需的字段完全相同：{@code {contentId, 「时间」, invalid, title, coverUrl, authorName, authorId}}。
  * 差别有两条：
  * <ol>
  *   <li>时间是 {@code addedTime}（"加入稍后再看的时间"），**不借收藏语义的 {@code favoriteTime}**
@@ -22,8 +22,8 @@ import java.time.LocalDateTime;
  *
  * <h2>失效占位（与收藏列表**同口径**，R-03 / R-11）</h2>
  * <pre>
- * 正常：{invalid:false, title:"原标题",   coverUrl:"/upload/cover/x.png", authorName:"原作者"}
- * 失效：{invalid:true,  title:"内容已失效", coverUrl:null,                authorName:null}
+ * 正常：{invalid:false, title:"原标题",   coverUrl:"/upload/cover/x.png", authorName:"原作者", authorId:1}
+ * 失效：{invalid:true,  title:"内容已失效", coverUrl:null,                authorName:null,     authorId:null}
  * </pre>
  * ⚠️ 失效条目**不返回原标题 / 封面 / 作者**；且**保留 {@code contentId}**（移出要它）。
  * 判据 = content 装载契约（{@code ContentService.loadContentVOs}）"取不到"（不存在 / 已删下架 /
@@ -37,13 +37,13 @@ import java.time.LocalDateTime;
  *
  * <h2>一个形状两个角色</h2>
  * 本类同时是 **Mapper 行类型**（{@code watchLaterItemVoMap}）与 **API 载荷形状**（同 {@code FavoriteItemVO}）。
- * SQL 只填**本域两列**（{@code contentId} / {@code addedTime}）；其余四列由
+ * SQL 只填**本域两列**（{@code contentId} / {@code addedTime}）；其余五列由
  * {@code WatchLaterService.list} 组装 —— 正常行从 {@code loadContentVOs} 抄出，失效行构造占位。
  *
  * <p>JSON 形状（{@code /api/v1/watch-later} 的 {@code data.list} 元素）：
  * <pre>
  * {"contentId":3,"addedTime":"2026-10-14T18:00:00","invalid":false,
- *  "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者"}
+ *  "title":"标题","coverUrl":"/upload/cover/x.png","authorName":"作者","authorId":1}
  * </pre>
  */
 @Data
@@ -67,4 +67,11 @@ public class WatchLaterItemVO {
 
     /** 作者名；失效时恒为 {@code null}。 */
     private String authorName;
+
+    /**
+     * 作者 id（`R-38`）：前端拼 `/space/{id}`；失效时恒为 {@code null}（R-03 脱敏）。
+     *
+     * <p>用包装类型：{@code long} 的默认 0 会被前端当成"真实作者 0"拼成死链。
+     */
+    private Long authorId;
 }

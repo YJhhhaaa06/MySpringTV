@@ -13,6 +13,7 @@ import { usePlaybackProgress } from '../composables/usePlaybackProgress'
 import { useWatchLaterAction } from '../composables/useWatchLaterAction'
 import AppIcon from '../components/common/AppIcon.vue'
 import EmptyState from '../components/common/EmptyState.vue'
+import UserAvatar from '../components/common/UserAvatar.vue'
 import VideoCard from '../components/common/VideoCard.vue'
 import VideoActionBar from '../components/video/VideoActionBar.vue'
 import CoinDialog from '../components/video/CoinDialog.vue'
@@ -24,15 +25,11 @@ import FavoriteDialog from '../components/video/FavoriteDialog.vue'
  *
  * <h2>版式按 B 站 2026 网页版（2026-10-25 实拍对照）</h2>
  * <pre>
- * 标题 → 播放/日期 → 播放器 → 弹幕位（永远占位）→ 操作栏（点赞/投币/收藏/分享）
+ * 标题 → 播放/日期 → 播放器 → 操作栏（点赞/投币/收藏/分享）
  *      → 简介 → 评论区
  * 右栏：UP 主卡（关注）→ 相关推荐
  * </pre>
  * 视频区在左、侧栏 350px 固定 —— 与参考实现同构，`:hover` 态与图标朝向照抄。
- *
- * <h2>★ 弹幕是「永远占位」，不是「等后端」</h2>
- * 本仓没有弹幕域（无表 / 无端点 / 无 WS），按专项边界永远不做：只留一条说明，
- * **不摆输入框**（摆一个点不动的输入框比不摆更坏）。
  *
  * <p>互动状态机在 `composables/useVideoInteractions.ts`（登录闸门 / 乐观更新 / 回滚），
  * 本页只负责布局与数据装载。
@@ -92,7 +89,7 @@ const {
 
 async function load(): Promise<void> {
   if (!id.value) {
-    error.value = '地址里的内容 id 不合法'
+    error.value = '内容地址无效'
     loading.value = false
     return
   }
@@ -218,15 +215,10 @@ function onCommentCount(count: number): void {
             :src="detail.images[0]"
             :alt="detail.title"
           />
-          <span v-else class="player__empty">这个内容没有可播放的媒体</span>
+          <span v-else class="player__empty">暂无内容</span>
         </div>
 
-        <!-- 弹幕：永远占位（§五 边界：无弹幕域 ⇒ 不摆点不动的输入框） -->
-        <div class="danmaku-bar" title="本仓没有弹幕域（无表 / 无端点 / 无 WS）">
-          <AppIcon name="danmaku" :size="18" />
-          <span>弹幕功能未适配：本仓没有弹幕域，按专项边界永远占位</span>
-        </div>
-
+        <!-- 弹幕：本仓没有弹幕域 ⇒ 不渲染常驻说明条 -->
         <VideoActionBar
           :stats="detail.stats"
           :interaction="detail.interaction"
@@ -269,7 +261,12 @@ function onCommentCount(count: number): void {
       <aside class="video-side">
         <section v-if="author" class="author-card">
           <a class="author-card__avatar" :href="author.href" :title="`${author.name} 的空间`">
-            {{ author.initial }}
+            <UserAvatar
+              :avatar-url="author.avatarUrl"
+              :user-id="author.id"
+              :initial="author.initial"
+              :size="48"
+            />
           </a>
           <div class="author-card__body">
             <a class="author-card__name" :href="author.href">{{ author.name }}</a>
@@ -408,19 +405,6 @@ function onCommentCount(count: number): void {
   color: var(--text-3);
 }
 
-.danmaku-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-  padding: 0 14px;
-  height: 38px;
-  border-radius: var(--radius);
-  font-size: 13px;
-  color: var(--text-3);
-  background: var(--bg-1);
-}
-
 .video-desc {
   margin-top: 16px;
   padding: 12px 14px;
@@ -470,17 +454,10 @@ function onCommentCount(count: number): void {
 }
 
 .author-card__avatar {
-  display: flex;
-  width: 48px;
-  height: 48px;
+  display: block;
   flex: none;
-  align-items: center;
-  justify-content: center;
   border-radius: 50%;
-  font-size: 20px;
-  font-weight: 600;
-  color: var(--text-inverse);
-  background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-blue) 100%);
+  line-height: 0;
 }
 
 .author-card__body {

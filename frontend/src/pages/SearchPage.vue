@@ -171,7 +171,7 @@ function selectOrder(order: SearchOrder | undefined): void {
       v-else-if="!keyword"
       icon="search"
       title="输入关键词开始搜索"
-      description="在顶栏搜索框里输入内容后回车。本仓搜索按标题/简介匹配，空关键词会被后端拒绝（400）。"
+      description="在顶栏搜索框输入关键词后回车。"
     />
 
     <VideoGrid

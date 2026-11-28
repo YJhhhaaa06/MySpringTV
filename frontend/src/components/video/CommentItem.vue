@@ -9,6 +9,7 @@ import { requireLogin } from '../../auth/loginPrompt'
 import { sessionState } from '../../auth/session'
 import { showToast } from '../../common/toast'
 import AppIcon from '../common/AppIcon.vue'
+import UserAvatar from '../common/UserAvatar.vue'
 import CommentComposer from './CommentComposer.vue'
 
 /**
@@ -27,7 +28,11 @@ import CommentComposer from './CommentComposer.vue'
  * 第一次点"删除"变成"确认删除 / 取消"（不做 `window.confirm`：阻塞式原生弹窗
  * 在播放页会打断播放，而且样式不可控）。
  */
-const props = defineProps<{ comment: CommentVM; contentId: number; highlight?: boolean }>()
+const props = defineProps<{
+  comment: CommentVM
+  contentId: number
+  highlight?: boolean
+}>()
 
 const emit = defineEmits<{
   (event: 'removed', commentId: number): void
@@ -141,6 +146,7 @@ async function submitReply(text: string): Promise<void> {
       content: text,
       viewer: sessionState.user,
       replyToName,
+      replyToUserId: replyTarget.value?.authorId ?? null,
     })
     if (!expanded.value) {
       // 从预览切到"接管"：先铺上已有预览，再追加新回复
@@ -194,14 +200,47 @@ async function loadReplies(): Promise<void> {
 
 <template>
   <article ref="rootEl" class="comment" :class="{ 'comment--highlight': highlight }">
-    <span class="comment__avatar" aria-hidden="true">{{ comment.initial }}</span>
+    <!-- R-38：头像与名字都跳作者空间；没有有效 authorHref（userId 缺失）就退化成不可点 -->
+    <a
+      v-if="comment.authorHref"
+      class="comment__avatar"
+      :href="comment.authorHref"
+      target="_blank"
+      rel="noopener"
+      :title="`${comment.authorName} 的空间`"
+      :aria-label="`${comment.authorName} 的空间`"
+    >
+      <UserAvatar
+        :avatar-url="comment.avatarUrl"
+        :user-id="comment.authorId"
+        :initial="comment.initial"
+        :size="40"
+        aria-hidden="true"
+      />
+    </a>
+    <UserAvatar
+      v-else
+      :avatar-url="comment.avatarUrl"
+      :user-id="comment.authorId"
+      :initial="comment.initial"
+      :size="40"
+      aria-hidden="true"
+    />
 
     <div class="comment__body">
-      <a class="comment__author" :href="`/placeholder/space?uid=${comment.authorId}`">{{ comment.authorName }}</a>
+      <a
+        v-if="comment.authorHref"
+        class="comment__author"
+        :href="comment.authorHref"
+        target="_blank"
+        rel="noopener"
+      >{{ comment.authorName }}</a>
+      <span v-else class="comment__author">{{ comment.authorName }}</span>
       <p class="comment__content">{{ comment.content }}</p>
 
       <p class="comment__meta">
-        <!-- 时间：后端 CommentVO 没有 createTime（GAP 台账），**不显示**，也不写"刚刚" -->
+        <!-- 时间：GAP-12 补回后由后端 createTime 格式化；空串（存量缓存 / 脏数据）不渲染节点 -->
+        <span v-if="comment.timeText" class="comment__time">{{ comment.timeText }}</span>
         <button
           class="comment__action"
           :class="{ 'is-active': comment.liked }"
@@ -251,13 +290,52 @@ async function loadReplies(): Promise<void> {
 
       <ul v-if="shownReplies.length" class="reply-list">
         <li v-for="reply in shownReplies" :key="reply.id" class="reply">
-          <span class="reply__avatar" aria-hidden="true">{{ reply.initial }}</span>
+          <a
+            v-if="reply.authorHref"
+            class="reply__avatar"
+            :href="reply.authorHref"
+            target="_blank"
+            rel="noopener"
+            :title="`${reply.authorName} 的空间`"
+            :aria-label="`${reply.authorName} 的空间`"
+          >
+            <UserAvatar
+              :avatar-url="reply.avatarUrl"
+              :user-id="reply.authorId"
+              :initial="reply.initial"
+              :size="24"
+              aria-hidden="true"
+            />
+          </a>
+          <UserAvatar
+            v-else
+            :avatar-url="reply.avatarUrl"
+            :user-id="reply.authorId"
+            :initial="reply.initial"
+            :size="24"
+            aria-hidden="true"
+          />
           <div class="reply__body">
             <p class="reply__head">
-              <a class="reply__author" :href="`/placeholder/space?uid=${reply.authorId}`">{{ reply.authorName }}</a>
+              <a
+                v-if="reply.authorHref"
+                class="reply__author"
+                :href="reply.authorHref"
+                target="_blank"
+                rel="noopener"
+              >{{ reply.authorName }}</a>
+              <span v-else class="reply__author">{{ reply.authorName }}</span>
               <template v-if="reply.replyToName">
                 <span class="reply__to">回复</span>
-                <span class="reply__to-name">@{{ reply.replyToName }}</span>
+                <!-- R-38：只有后端给了 replyToUserId 才可点；否则保持纯文本 -->
+                <a
+                  v-if="reply.replyToHref"
+                  class="reply__to-name"
+                  :href="reply.replyToHref"
+                  target="_blank"
+                  rel="noopener"
+                >@{{ reply.replyToName }}</a>
+                <span v-else class="reply__to-name">@{{ reply.replyToName }}</span>
               </template>
             </p>
             <p class="reply__content">{{ reply.content }}</p>
@@ -338,18 +416,13 @@ async function loadReplies(): Promise<void> {
   }
 }
 
-.comment__avatar {
-  display: flex;
-  width: 40px;
-  height: 40px;
+/* 头像链接：保持原头像的 40px 占位，不在 flex 行里被压缩 */
+.comment__avatar,
+.reply__avatar {
+  display: block;
   flex: none;
-  align-items: center;
-  justify-content: center;
   border-radius: 50%;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--text-inverse);
-  background: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-blue) 100%);
+  line-height: 0;
 }
 
 .comment__body {
@@ -391,6 +464,11 @@ async function loadReplies(): Promise<void> {
   color: var(--text-3);
 }
 
+.comment__time {
+  font-size: 12px;
+  color: var(--text-3);
+}
+
 .comment__action:hover {
   color: var(--brand-blue);
 }
@@ -424,20 +502,6 @@ async function loadReplies(): Promise<void> {
   padding: 5px 0;
 }
 
-.reply__avatar {
-  display: flex;
-  width: 24px;
-  height: 24px;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  border-radius: 50%;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--text-inverse);
-  background: linear-gradient(135deg, #b8c0cc 0%, #8f98a6 100%);
-}
-
 .reply__body {
   flex: 1;
   min-width: 0;
@@ -465,6 +529,10 @@ async function loadReplies(): Promise<void> {
 
 .reply__to-name {
   color: var(--brand-blue);
+}
+
+a.reply__to-name:hover {
+  text-decoration: underline;
 }
 
 .reply__content {

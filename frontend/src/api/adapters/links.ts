@@ -34,3 +34,15 @@ export function spaceHref(userId: number | null | undefined): string {
   if (userId === null || userId === undefined) return '/placeholder/space'
   return `/space/${userId}`
 }
+
+/**
+ * 有有效作者 id 才返回空间链接（`R-38`）。
+ *
+ * <p>列表 VO 的 `authorId` 是 `Long`：失效条目 / 老后端会给 `null`，脏数据可能是 `0` ——
+ * 拼成 `/space/0` 就是一张必然 404 的死链，所以这里统一收敛成 `null`，由渲染层退化成纯文本。
+ */
+export function optionalSpaceHref(userId: number | null | undefined): string | null {
+  return typeof userId === 'number' && Number.isInteger(userId) && userId > 0
+    ? spaceHref(userId)
+    : null
+}

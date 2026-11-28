@@ -98,7 +98,7 @@ function submitCreate(): void {
         </ul>
 
         <p v-else-if="!error" class="folder-dialog__hint">
-          还没有收藏夹。第一次收藏时后端会创建「默认收藏夹」，也可以现在新建一个。
+          还没有收藏夹，收藏时会自动创建「默认收藏夹」，也可以现在新建一个。
         </p>
 
         <p v-if="error" class="folder-dialog__error" role="alert">{{ error }}</p>
